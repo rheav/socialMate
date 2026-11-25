@@ -56,6 +56,14 @@ describe("igDlTip", () => {
     expect(igDlTip("covers", { state: "done", total: 9, done: 9, period: "últimos 7 dias" })).toBe("9 capas baixadas. Clique para baixar de novo");
   });
 
+  it("names the bar's filters too", () => {
+    expect(igDlTip("posts", { state: "idle", posts: 4, period: "últimos 7 dias", filters: 2 })).toBe("Baixar 4 posts e reels · últimos 7 dias · 2 filtros");
+    expect(igDlTip("covers", { state: "idle", posts: 3, filters: 1 })).toBe("Baixar 3 capas · 1 filtro");
+    expect(igDlTip("posts", { state: "empty", posts: 0, period: "últimos 7 dias", filters: 1 })).toBe(
+      "Nenhum post carregado passa nos filtros (últimos 7 dias · 1 filtro)",
+    );
+  });
+
   it("adapts idle and empty tooltips for Facebook reels and off-tab profile views", () => {
     expect(FB_DL_FOLDERS).toEqual({ covers: "capas", posts: "reels" });
     expect(igDlTip("covers", { state: "idle", posts: 10 }, "facebook")).toBe("Baixar 10 capas");

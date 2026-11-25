@@ -311,12 +311,12 @@ function dlClickHarness(files, dlLink = async () => null) {
   const pending = [];
   const sent = [];
   const dlJobs = { covers: null, posts: null };
-  const h = { period: "all" };
+  const h = { scope: "all" };
   const onDlClick = new Function("dlJobs", "igSurfaceKey", "location", "hubKey", "dlRecords", "igDlFilesOf", "baseNameFor",
-    "extFromUrl", "syncHub", "dlMedia", "disabled", "IG_DL_FOLDERS", "dlLink", "dlPeriod", `${dlClickSource}; return onDlClick;`)(
+    "extFromUrl", "syncHub", "dlMedia", "disabled", "IG_DL_FOLDERS", "dlLink", "dlQuery", "dlScope", `${dlClickSource}; return onDlClick;`)(
     dlJobs, () => "grid:creator", { pathname: "/creator/", search: "" }, () => "creator", () => [{}],
     () => files, null, null, () => {}, (msg) => { sent.push(msg); return new Promise((r) => pending.push(r)); },
-    false, { covers: "capas", posts: "posts" }, dlLink, () => h.period);
+    false, { covers: "capas", posts: "posts" }, dlLink, () => ({}), () => h.scope);
   return Object.assign(h, { onDlClick, dlJobs, sent, pending });
 }
 describe("header download: only the profile's own posts", () => {
@@ -351,20 +351,20 @@ describe("header download click", () => {
     expect(h.dlJobs.covers).toMatchObject({ state: "done", total: 2, done: 2 });
     expect(h.sent.map((m) => m.filename)).toEqual(["creator-a.jpg", "creator-b.jpg"]);
   });
-  it("starts a new set, not a retry, once the grid's period changed", async () => {
+  it("starts a new set, not a retry, once the grid's period or filters changed", async () => {
     const files = ["a", "b"].map((n) => ({ url: `https://cdn.test/${n}.jpg`, kind: "image", filename: `creator-${n}.jpg` }));
     const h = dlClickHarness(files);
-    h.period = "7d";
+    h.scope = "7d";
     const run1 = h.onDlClick("covers");
     await Promise.resolve();
     h.onDlClick("covers"); // stop after the first file
     h.pending.shift()();
     await run1;
-    expect(h.dlJobs.covers).toMatchObject({ state: "partial", period: "7d", total: 2, done: 1 });
-    h.period = "30d";
+    expect(h.dlJobs.covers).toMatchObject({ state: "partial", scope: "7d", total: 2, done: 1 });
+    h.scope = "7d + views ≥ 10K";
     const run2 = h.onDlClick("covers");
     await Promise.resolve();
-    expect(h.dlJobs.covers).toMatchObject({ state: "busy", period: "30d", total: 2, done: 0 });
+    expect(h.dlJobs.covers).toMatchObject({ state: "busy", scope: "7d + views ≥ 10K", total: 2, done: 0 });
     h.pending.shift()();
     await Promise.resolve();
     h.pending.shift()();

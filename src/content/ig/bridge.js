@@ -1026,18 +1026,24 @@ function igDlFilesOf(rec, kind, name, ext) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+/** "últimos 7 dias · 2 filtros": what narrows the set, as the tips name it ("" for nothing). */
+function igDlScopeText(s) {
+  return [s.period, s.filters ? plural(s.filters, "filtro", "filtros") : null].filter(Boolean).join(" · ");
+}
+
 /**
  * What a button says. `s`: { state: "idle" | "empty" | "busy" | "done" | "partial",
  * posts, total, done, noLink, stopped, period }. `posts` is how many posts are loaded; `total`
  * and `done` count files (a carousel is several). `site` "facebook" speaks of reels,
  * and `offTab` is a Facebook profile away from its Reels tab. `period` ("últimos 7 dias")
- * is the grid bar's window when one is on: the set holds only those posts.
+ * and `filters` (a count) are the grid bar's: the set holds only the posts they keep.
  */
 function igDlTip(kind, s, site = "instagram") {
   const covers = kind === "covers";
   const fb = site === "facebook";
   if (s.state === "empty") {
     if (s.offTab) return "Abra a aba Reels do perfil para baixar capas e reels";
+    if (s.filters) return `Nenhum ${fb ? "reel" : "post"} carregado passa nos filtros (${igDlScopeText(s)})`;
     if (s.period) return `Nenhum ${fb ? "reel" : "post"} carregado no período: ${s.period}`;
     return `Role a grade: nenhum ${fb ? "reel" : "post"} carregado ainda`;
   }
@@ -1051,7 +1057,8 @@ function igDlTip(kind, s, site = "instagram") {
     const wait = s.noLink ? ` ${plural(s.noLink, "vídeo ainda sem link", "vídeos ainda sem link")}: espere uns segundos.` : "";
     return `${s.done} de ${s.total} baixados. ${miss === 1 ? "1 não veio: clique para tentar só ele." : `${miss} não vieram: clique para tentar só eles.`}${wait}`;
   }
-  const within = s.period ? ` · ${s.period}` : "";
+  const scope = igDlScopeText(s);
+  const within = scope ? ` · ${scope}` : "";
   if (covers) return `Baixar ${plural(s.posts, "capa", "capas")}${within}`;
   if (fb) return `Baixar ${plural(s.posts, "reel", "reels")}${within}`;
   return `Baixar ${s.posts === 1 ? "1 post" : `${s.posts} posts e reels`}${within}`;
@@ -1190,15 +1197,18 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
   // Right after the Hub button, on its 1 s loop. One file at a time through FBW_DL_MEDIA
   // (the rails' own download) into <handle>/capas or <handle>/posts. A video still without
   // its link is looked up right before its turn (dlLink).
-  const dlJobs = { covers: null, posts: null }; // kind -> the last run on a surface (and period)
-  // The grid bar's period (1.46) narrows both sets: what the grid shows is what gets downloaded.
-  const dlPeriod = () => (igPageSorter ? igPageSorter.getQuery().period : "all");
+  const dlJobs = { covers: null, posts: null }; // kind -> the last run on a surface (and scope)
+  // The grid bar's query narrows both sets (period 1.47, filters 1.48): what the grid
+  // shows is what gets downloaded. The sort does not change the set, so it is not in the scope.
+  const dlQuery = () => (igPageSorter ? igPageSorter.getQuery() : emptyQuery());
+  const dlScope = (q) => JSON.stringify([q.period, q.join, q.filters]);
   // Only this profile's own posts: the page loads the viewer's home feed beside the grid (igOwnPost).
-  const dlRecords = (surface, period) => {
+  const dlRecords = (surface, q) => {
     const handle = /^profile:(.+)$/.exec(surface)?.[1];
     const ownerId = handle ? igUsersByName.get(handle)?.userid || spyUserIds.get(handle) || null : null;
+    const ctx = { weights: erWeights };
     return [...byId.values()].filter((r) => r.surface === surface && (!handle || igOwnPost(r, handle, ownerId))
-      && withinDateRange(igPostedAt(r), period));
+      && withinDateRange(igPostedAt(r), q.period) && matchesQuery(r, q, IG_QUERY_FIELDS, ctx));
   };
   // The Reels tab sends covers only, and a Spy batch tab (#socialmate-spy) never runs the page's
   // per-media lookup, so the MAIN world is asked for this one post (enrichOne, push-back pause kept).
@@ -1225,17 +1235,19 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
   }
   function dlStates() {
     const surface = igSurfaceKey(location.pathname, location.search);
-    const period = dlPeriod();
-    const posts = surface ? dlRecords(surface, period).length : 0;
-    const range = period !== "all" && DATE_RANGES.find((r) => r.value === period);
+    const q = dlQuery();
+    const scope = dlScope(q);
+    const posts = surface ? dlRecords(surface, q).length : 0;
+    const range = q.period !== "all" && DATE_RANGES.find((r) => r.value === q.period);
     const label = range ? range.label.toLowerCase() : null; // "últimos 7 dias", for the tips
+    const filters = q.filters.length;
     const states = {};
     for (const kind of IG_DL_KINDS) {
       const job = dlJobs[kind];
-      // A run in progress shows even if the period changed under it: the click stops it.
-      states[kind] = job && job.surface === surface && (job.period === period || job.state === "busy")
-        ? { ...job, posts, period: label }
-        : { state: posts ? "idle" : "empty", posts, period: label };
+      // A run in progress shows even if the query changed under it: the click stops it.
+      states[kind] = job && job.surface === surface && (job.scope === scope || job.state === "busy")
+        ? { ...job, posts, period: label, filters }
+        : { state: posts ? "idle" : "empty", posts, period: label, filters };
     }
     return states;
   }
@@ -1245,16 +1257,17 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
     if (!surface || !key) return;
     const prev = dlJobs[kind];
     if (prev?.state === "busy" && prev.surface === surface) { prev.stop = true; return; }
-    // Another period is another set: a new run, not a retry of the old one.
-    const period = dlPeriod();
-    const job = prev?.surface === surface && prev.period === period ? prev : null;
+    // Another period or filter is another set: a new run, not a retry of the old one.
+    const q = dlQuery();
+    const scope = dlScope(q);
+    const job = prev?.surface === surface && prev.scope === scope ? prev : null;
     // A retry takes only what did not come, read again: a video link may have arrived since.
-    const all = dlRecords(surface, period).flatMap((r) => igDlFilesOf(r, kind, baseNameFor, extFromUrl).map((f) => ({ ...f, id: r.code || r.pk })));
+    const all = dlRecords(surface, q).flatMap((r) => igDlFilesOf(r, kind, baseNameFor, extFromUrl).map((f) => ({ ...f, id: r.code || r.pk })));
     const retry = job?.state === "partial";
     const files = retry ? all.filter((f) => job.left.has(f.filename)) : all;
     if (!files.length) return;
     // A retry continues the same set, so its tips count all of it ("20 capas baixadas"), not this run alone.
-    const run = { surface, period, state: "busy", total: retry ? job.total : files.length, done: retry ? job.done : 0,
+    const run = { surface, scope, state: "busy", total: retry ? job.total : files.length, done: retry ? job.done : 0,
       noLink: 0, stop: false, stopped: false, left: new Set() };
     if (retry) for (const name of job.left) if (!files.some((f) => f.filename === name)) run.left.add(name); // no longer loaded: still missing
     dlJobs[kind] = run;
