@@ -19,6 +19,7 @@ import { fmtDate } from "./fmt.js";
 // The weights live in igFilters (one definition: the panel edits them, the page
 // reads them, and two inlined copies of the same const would not parse).
 import { ER_WEIGHTS } from "./igFilters.js";
+import { pkSeconds } from "./igCode.js";
 // fmtDate/fmtER used to be declared here. They moved to ./fmt.js — TikTok prints
 // the same two strings, and this file's copy already had a twin in ttMedia.js.
 // Importers take them from there; nothing in this module needs them.
@@ -37,21 +38,6 @@ export function engagementRate(rec, weights) {
   return (eng / v) * 100;
 }
 
-// IG media ids encode creation time in their high bits (snowflake, epoch below),
-// so we can show a date even when the lightweight grid JSON omits taken_at.
-// The id is minted when the upload starts, ~30 s before taken_at (measured
-// 2026-10-05 on five posts: 29–37 s), so prefer taken_at whenever it is there.
-const IG_EPOCH_MS = 1314220021721n;
-/** Unix SECONDS the media id was minted, or null. */
-export function pkSeconds(pk) {
-  const raw = String(pk || "").split("_")[0];
-  if (!/^\d{6,}$/.test(raw)) return null;
-  try {
-    return Number(((BigInt(raw) >> 23n) + IG_EPOCH_MS) / 1000n);
-  } catch {
-    return null;
-  }
-}
 /** "YYYY-MM-DD" (viewer's time zone) the media id was minted, or "". */
 export function dateFromPk(pk) {
   return fmtDate(pkSeconds(pk));

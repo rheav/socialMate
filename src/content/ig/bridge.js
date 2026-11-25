@@ -2210,21 +2210,6 @@ function engagementRate(rec, weights) {
   return (eng / v) * 100;
 }
 
-// IG media ids encode creation time in their high bits (snowflake, epoch below),
-// so we can show a date even when the lightweight grid JSON omits taken_at.
-// The id is minted when the upload starts, ~30 s before taken_at (measured
-// 2026-10-05 on five posts: 29–37 s), so prefer taken_at whenever it is there.
-const IG_EPOCH_MS = 1314220021721n;
-/** Unix SECONDS the media id was minted, or null. */
-function pkSeconds(pk) {
-  const raw = String(pk || "").split("_")[0];
-  if (!/^\d{6,}$/.test(raw)) return null;
-  try {
-    return Number(((BigInt(raw) >> 23n) + IG_EPOCH_MS) / 1000n);
-  } catch {
-    return null;
-  }
-}
 /** "YYYY-MM-DD" (viewer's time zone) the media id was minted, or "". */
 function dateFromPk(pk) {
   return fmtDate(pkSeconds(pk));
@@ -2379,6 +2364,22 @@ function igRefMatches(rec, ref) {
     if (have && isPk(have) && have === wantPk) return true;
   }
   return rec.code ? igPkFromCode(rec.code) === wantPk : false;
+}
+
+// IG media ids encode creation time in their high bits (snowflake, epoch below),
+// so we can show a date even when the lightweight grid JSON omits taken_at.
+// The id is minted when the upload starts, ~30 s before taken_at (measured
+// 2026-10-05 on five posts: 29–37 s), so prefer taken_at whenever it is there.
+const IG_EPOCH_MS = 1314220021721n;
+/** Unix SECONDS the media id was minted, or null. */
+function pkSeconds(pk) {
+  const raw = String(pk || "").split("_")[0];
+  if (!/^\d{6,}$/.test(raw)) return null;
+  try {
+    return Number(((BigInt(raw) >> 23n) + IG_EPOCH_MS) / 1000n);
+  } catch {
+    return null;
+  }
 }
 // >>> inline:end
 // <<< inline:src/lib/shared/counts.js
@@ -3526,6 +3527,8 @@ function setCellHidden(cell, hide) {
 //                         the bar say the period has ended instead of "+ mais".
 //   flowOf(cell)        → the grid's row container, packed into one CSS grid while
 //                         tiles are hidden so no row is left with holes (see setFlow).
+//   onHiddenChange()    → some tile was just hidden or shown (an attribute flip, which
+//                         a childList observer never sees). Not called when nothing flipped.
 
 
 const PS_BAR_ID = "sw-psort";
@@ -3652,6 +3655,7 @@ function makePageSorter(opts) {
     // Verdicts in the site's own order, so a newest-first grid can tell where the period ends.
     const now = Math.floor(Date.now() / 1000);
     let kept = 0;
+    let flipped = false;
     let sawInPeriod = false;
     let ended = false;
     [...entries]
@@ -3662,6 +3666,7 @@ function makePageSorter(opts) {
         const inPeriod = !periodOn || withinDateRange(timeOf(e.key, rec), query.period, now);
         // A tile with no captured record passes the filters: "not known yet" is not "rejected".
         const hide = !inPeriod || !!(rec && query.filters.length && !matchesQuery(rec, query, fields, c));
+        if ((e.cell.dataset.swHidden === "1") !== hide) flipped = true;
         setCellHidden(e.cell, hide);
         if (!hide) kept++;
         // An old post after a recent one, or past the pinned slots, closes the period.
@@ -3688,6 +3693,7 @@ function makePageSorter(opts) {
     const moved = reorderCells(entries.map((e) => e.cell), ordered);
     touched = active;
     renderBarState();
+    if (flipped && opts.onHiddenChange) opts.onHiddenChange();
     if (jumpPending) {
       jumpPending = false;
       // Packing shrinks the page; a user scrolled deep into the grid would be left
@@ -4531,6 +4537,7 @@ function recordReachTier(rec) {
     // data changed — late-arriving full-stats fields (views/reposts) and saved
     // state must update already-annotated tiles.
     const toBuild = [];
+    const toStrip = [];
     const playerBuild = []; // rails that go in the top-level layer, not on the tile
     for (const a of document.querySelectorAll('a[href*="/reel/"], a[href*="/p/"]')) {
       const code = tileCode(a);
@@ -4539,6 +4546,14 @@ function recordReachTier(rec) {
       // full rail over a 120px thumb covers the card it hovers. It lives outside
       // both content surfaces, so this one check drops it.
       if (!onIgRailSurface(a)) continue;
+      // A tile the grid bar hides (period / filters) carries no rail: ~75 nodes
+      // each, on a grid that keeps every loaded row mounted while it is packed.
+      // The build below already skips it (0 px wide); this removes the rail it got
+      // before it was hidden. It comes back when the tile does (onHiddenChange).
+      if (a.closest('[data-sw-hidden="1"]')) {
+        if (a.querySelector(":scope > .sw-ovl, :scope > .sw-acts")) toStrip.push(a);
+        continue;
+      }
       const rec = byId.get(code);
       if (!rec) continue;
       // No stats captured (yet) → no rail. Prevents empty blur boxes on tiles
@@ -4624,9 +4639,10 @@ function recordReachTier(rec) {
     // in the layer with a connected host. Cheap: the map is normally empty (a grid)
     // or holds one entry (a player).
     if (igLayerRails.size) syncIgLayer(playerHosts);
-    if (!toBuild.length) return;
+    if (!toBuild.length && !toStrip.length) return;
     ensureOvlStyle();
     ovlObserver.disconnect();
+    for (const a of toStrip) a.querySelectorAll(":scope > .sw-ovl, :scope > .sw-acts").forEach((e) => e.remove());
     for (const [a, code, rec, sig] of toBuild) {
       // Real thumbnails only. Grid tiles have <img>; Reels-tab tiles use a
       // background-image DIV, so match by rendered size. Small/unsized anchors
@@ -4678,8 +4694,20 @@ function recordReachTier(rec) {
     refreshSaved(r?.fbw_saved);
     scheduleRender();
   });
+  // The grid bar's period, for the MAIN world's media/info enrichment
+  // (main-world.js setEnrichPeriod): a post the period hides is not asked about
+  // until it is shown. Sent once here (main-world holds its batches until then)
+  // and again on every change.
+  function sendEnrichPeriod(q) {
+    const r = DATE_RANGES.find((x) => x.value === (q && q.period));
+    window.postMessage({ __fbwIgPeriod: { days: (r && r.days) || 0 } }, location.origin);
+  }
+  chrome.storage?.local?.get("sw_ig_query")
+    .then((r) => sendEnrichPeriod(r && r.sw_ig_query))
+    .catch(() => sendEnrichPeriod(null));
   chrome.storage?.onChanged?.addListener((ch, area) => {
     if (area !== "local") return;
+    if (ch.sw_ig_query) sendEnrichPeriod(ch.sw_ig_query.newValue);
     if (ch.sw_ig_overlay) overlayOn = !!ch.sw_ig_overlay.newValue;
     if (ch.sw_ig_overlay) igPageSorter?.schedule(0); // the bar follows the overlay switch
     if (ch.fbw_saved) refreshSaved(ch.fbw_saved.newValue);
@@ -4917,6 +4945,9 @@ function recordReachTier(rec) {
     // itself (code → pk → mint time) — the Reels tab ships no taken_at at all.
     timeOf: (code, rec) => (rec && Number.isInteger(rec.taken_at) ? rec.taken_at : pkSeconds(igPkFromCode(code))),
     chronological: igNewestFirst,
+    // Tiles just hidden lose their rails, tiles shown again get them back. An
+    // attribute flip is not a childList mutation, so the overlay observer would miss it.
+    onHiddenChange: renderNow,
     // cell → row → the virtualizer's column (inline flex-direction: column + spacer padding).
     flowOf: (cell) => {
       const col = cell.parentElement && cell.parentElement.parentElement;

@@ -24,6 +24,8 @@
 //                         the bar say the period has ended instead of "+ mais".
 //   flowOf(cell)        → the grid's row container, packed into one CSS grid while
 //                         tiles are hidden so no row is left with holes (see setFlow).
+//   onHiddenChange()    → some tile was just hidden or shown (an attribute flip, which
+//                         a childList observer never sees). Not called when nothing flipped.
 
 import { emptyQuery, normalizeQuery, matchesQuery, compareByQuery, primarySort, withPrimarySort, querySignature, isSortableField } from "./feedQuery.js";
 import { gridCellOf, stampOrigIndex, origIndexOf, reorderCells, setCellHidden } from "./gridSort.js";
@@ -153,6 +155,7 @@ export function makePageSorter(opts) {
     // Verdicts in the site's own order, so a newest-first grid can tell where the period ends.
     const now = Math.floor(Date.now() / 1000);
     let kept = 0;
+    let flipped = false;
     let sawInPeriod = false;
     let ended = false;
     [...entries]
@@ -163,6 +166,7 @@ export function makePageSorter(opts) {
         const inPeriod = !periodOn || withinDateRange(timeOf(e.key, rec), query.period, now);
         // A tile with no captured record passes the filters: "not known yet" is not "rejected".
         const hide = !inPeriod || !!(rec && query.filters.length && !matchesQuery(rec, query, fields, c));
+        if ((e.cell.dataset.swHidden === "1") !== hide) flipped = true;
         setCellHidden(e.cell, hide);
         if (!hide) kept++;
         // An old post after a recent one, or past the pinned slots, closes the period.
@@ -189,6 +193,7 @@ export function makePageSorter(opts) {
     const moved = reorderCells(entries.map((e) => e.cell), ordered);
     touched = active;
     renderBarState();
+    if (flipped && opts.onHiddenChange) opts.onHiddenChange();
     if (jumpPending) {
       jumpPending = false;
       // Packing shrinks the page; a user scrolled deep into the grid would be left

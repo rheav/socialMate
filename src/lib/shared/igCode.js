@@ -91,3 +91,19 @@ export function igRefMatches(rec, ref) {
   }
   return rec.code ? igPkFromCode(rec.code) === wantPk : false;
 }
+
+// IG media ids encode creation time in their high bits (snowflake, epoch below),
+// so we can show a date even when the lightweight grid JSON omits taken_at.
+// The id is minted when the upload starts, ~30 s before taken_at (measured
+// 2026-10-05 on five posts: 29–37 s), so prefer taken_at whenever it is there.
+const IG_EPOCH_MS = 1314220021721n;
+/** Unix SECONDS the media id was minted, or null. */
+export function pkSeconds(pk) {
+  const raw = String(pk || "").split("_")[0];
+  if (!/^\d{6,}$/.test(raw)) return null;
+  try {
+    return Number(((BigInt(raw) >> 23n) + IG_EPOCH_MS) / 1000n);
+  } catch {
+    return null;
+  }
+}

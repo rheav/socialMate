@@ -254,6 +254,20 @@ describe("makePageSorter — period", () => {
     mo.disconnect();
   });
 
+  it("tells the page when tiles were hidden or shown, and only then", async () => {
+    const st = fakeStorage({ q: { period: "7d" } });
+    let calls = 0;
+    const ps = mountGrid(st, { n1: 1, o1: 40 }, { onHiddenChange: () => calls++ });
+    await flush();
+    ps.applyNow();
+    expect(calls).toBe(1); // o1 hidden
+    ps.applyNow();
+    expect(calls).toBe(1); // nothing flipped
+    st.fire("q", { period: "all" });
+    ps.applyNow();
+    expect(calls).toBe(2); // o1 shown again
+  });
+
   it("without timeOf (TikTok, Facebook) there is no period control and the period is ignored", async () => {
     const st = fakeStorage({ q: { period: "7d" } });
     const ps = mount(st);

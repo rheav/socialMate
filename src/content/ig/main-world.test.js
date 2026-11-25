@@ -341,3 +341,67 @@ describe("Instagram research export fields", () => {
     ]);
   });
 });
+
+describe("media/info enrichment and the grid's period", () => {
+  function boot() {
+    const calls = []; const timers = []; const intervals = []; const handlers = {}; let onScreen = [];
+    const page = {
+      location: { pathname: "/nasa/", search: "", hash: "", origin: "https://www.instagram.com" },
+      document: { visibilityState: "visible", cookie: "", addEventListener: () => {},
+        querySelectorAll: () => onScreen.map((code) => ({ getAttribute: () => `/p/${code}/`,
+          getBoundingClientRect: () => ({ width: 200, height: 260, top: 10, bottom: 270, left: 10, right: 210 }) })) },
+      innerHeight: 900, innerWidth: 1400,
+      setInterval: (fn) => { intervals.push(fn); return intervals.length; },
+      setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+      XMLHttpRequest: function () {}, URL,
+      fetch: (url) => { calls.push(String(url)); return new Promise(() => {}); },
+    };
+    page.XMLHttpRequest.prototype.setRequestHeader = () => {};
+    page.window = page;
+    page.postMessage = () => {};
+    page.addEventListener = (event, fn) => { handlers[event] = fn; };
+    const context = vm.createContext(page);
+    vm.runInContext(readFileSync(new URL("./main-world.js", import.meta.url), "utf8"), context);
+    const pkDaysAgo = (d) => String((BigInt(Date.now() - d * 86400000) - 1314220021721n) << 23n);
+    return {
+      calls,
+      video(code, days) {
+        const media = { code, pk: pkDaysAgo(days), media_type: 2, taken_at: Math.floor(Date.now() / 1000) - days * 86400,
+          image_versions2: { candidates: [] }, like_count: 5 };
+        vm.runInContext(`JSON.parse(${JSON.stringify(JSON.stringify({ media }))})`, context);
+      },
+      tick() { for (const t of timers.splice(0)) if (t.ms === 0) t.fn(); },
+      show(...codes) { onScreen = codes; for (const fn of intervals) fn(); },
+      period(days) { page.relay = handlers.message; vm.runInContext(`relay({source:window,data:{__fbwIgPeriod:{days:${days}}}})`, context); },
+    };
+  }
+  const asked = (t) => t.calls.filter((u) => u.includes("/media/")).length;
+
+  it("holds the batch until the bridge names the period, then skips what it hides", () => {
+    const t = boot();
+    t.video("RECENT", 2);
+    t.video("OLDONE", 40);
+    t.tick();
+    expect(asked(t)).toBe(0); // the bridge has not spoken yet
+    t.period(7);
+    expect(asked(t)).toBe(1); // only the 2-day-old video
+  });
+
+  it("asks about a deferred post once the period lets it back in and its tile is on screen", () => {
+    const t = boot();
+    t.period(7);
+    t.video("OLDONE", 40);
+    t.video("OLDTWO", 50);
+    t.tick();
+    expect(asked(t)).toBe(0);
+    t.period(30);
+    t.show("OLDONE");
+    expect(asked(t)).toBe(0); // 40 days is still outside
+    t.period(0);
+    expect(asked(t)).toBe(1); // on screen now
+    t.show("OLDONE");
+    expect(asked(t)).toBe(1); // not twice
+    t.show("OLDTWO");
+    expect(asked(t)).toBe(2); // scrolled into view: no burst, one by one as seen
+  });
+});

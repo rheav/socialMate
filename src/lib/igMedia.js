@@ -11,10 +11,10 @@ import { sanitizeFilenamePart } from "./shared/filenames.js";
 import {
   engagementRate,
   dateFromPk,
-  pkSeconds,
   extFromUrl,
   baseNameFor,
 } from "./shared/igFormat.js";
+import { pkSeconds } from "./shared/igCode.js";
 // The date and ER labels are platform-agnostic and now live in shared/fmt.js —
 // TikTok prints the identical strings from the identical code.
 import { fmtDate, fmtER } from "./shared/fmt.js";
