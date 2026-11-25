@@ -16,6 +16,15 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.48.0] — 2026-11-25
+
+### Changed
+- **Instagram: os downloads do cabeçalho do perfil seguem também os filtros da barra** (views ≥ X, tipo, TE %…, os mesmos do painel), não só o período. A regra é a mesma da grade (`matchesQuery` com os pesos de TE do usuário), então o que a grade mostra é o que baixa. A dica conta os dois: "Baixar 6 capas · últimos 7 dias · 1 filtro". Quando nada passa: "Nenhum post carregado passa nos filtros (últimos 7 dias · 1 filtro)". A ordenação não muda o conjunto.
+  - Trocar o período ou um filtro começa um download novo, não um "tentar de novo" do conjunto anterior. O conjunto agora é identificado por período + filtros.
+  - Um post cujas views ainda estão chegando não passa num filtro de views, nem na grade nem no download, até elas chegarem.
+
+Verificado ao vivo em 2026-11-25 em *@miriamlewistarot*, com 7 dias e views ≥ 10.000. A grade mostrou 6 posts (14K, 31,2K, 10,2K, 28,8K, 3M e 23,1K), a dica disse "Baixar 6 capas · últimos 7 dias · 1 filtro", e o clique baixou exatamente essas 6 capas.
+
 ## [1.47.0] — 2026-11-25
 
 ### Changed
