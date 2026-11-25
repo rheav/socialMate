@@ -1177,10 +1177,38 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
 
   // ---- Download buttons (1.44): every cover / every post of this profile the page has loaded ----
   // Right after the Hub button, on its 1 s loop. One file at a time through FBW_DL_MEDIA
-  // (the rails' own download) into <handle>/capas or <handle>/posts. Nothing is asked of
-  // Instagram here: a reel's video link is the one the page's own lookup brought in.
+  // (the rails' own download) into <handle>/capas or <handle>/posts. A video still without
+  // its link is looked up right before its turn (dlLink).
   const dlJobs = { covers: null, posts: null }; // kind -> the last run on a surface
-  const dlRecords = (surface) => [...byId.values()].filter((r) => r.surface === surface);
+  // Only this profile's own posts: the page loads the viewer's home feed beside the grid (igOwnPost).
+  const dlRecords = (surface) => {
+    const handle = /^profile:(.+)$/.exec(surface)?.[1];
+    const ownerId = handle ? igUsersByName.get(handle)?.userid || spyUserIds.get(handle) || null : null;
+    return [...byId.values()].filter((r) => r.surface === surface && (!handle || igOwnPost(r, handle, ownerId)));
+  };
+  // The Reels tab sends covers only, and a Spy batch tab (#socialmate-spy) never runs the page's
+  // per-media lookup, so the MAIN world is asked for this one post (enrichOne, push-back pause kept).
+  // Its answer comes through the relay before the reply, so the record has the link by then.
+  // One lookup per post and run: a carousel's serves all its slides.
+  const dlLinkWaits = new Map(); // pk -> done
+  window.addEventListener("message", (e) => {
+    if (e.source === window && e.data && e.data.__fbwIgLinkDone != null) dlLinkWaits.get(e.data.__fbwIgLinkDone)?.();
+  });
+  async function dlLink(f, kind, asked) {
+    const rec = byId.get(f.id);
+    if (!rec?.pk) return null;
+    if (!asked.has(rec.pk)) {
+      asked.add(rec.pk);
+      await new Promise((resolve) => {
+        const done = () => { clearTimeout(timer); dlLinkWaits.delete(rec.pk); resolve(); };
+        const timer = setTimeout(done, 20000);
+        dlLinkWaits.set(rec.pk, done);
+        window.postMessage({ __fbwIgLink: { pk: rec.pk, surface: rec.surface } }, location.origin);
+      });
+    }
+    const now = byId.get(f.id);
+    return (now && igDlFilesOf(now, kind, baseNameFor, extFromUrl).find((g) => g.filename === f.filename)?.url) || null;
+  }
   function dlStates() {
     const surface = igSurfaceKey(location.pathname, location.search);
     const posts = surface ? dlRecords(surface).length : 0;
@@ -1198,7 +1226,7 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
     const job = dlJobs[kind]?.surface === surface ? dlJobs[kind] : null;
     if (job?.state === "busy") { job.stop = true; return; }
     // A retry takes only what did not come, read again: a video link may have arrived since.
-    const all = dlRecords(surface).flatMap((r) => igDlFilesOf(r, kind, baseNameFor, extFromUrl));
+    const all = dlRecords(surface).flatMap((r) => igDlFilesOf(r, kind, baseNameFor, extFromUrl).map((f) => ({ ...f, id: r.code || r.pk })));
     const retry = job?.state === "partial";
     const files = retry ? all.filter((f) => job.left.has(f.filename)) : all;
     if (!files.length) return;
@@ -1208,11 +1236,13 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
     if (retry) for (const name of job.left) if (!files.some((f) => f.filename === name)) run.left.add(name); // no longer loaded: still missing
     dlJobs[kind] = run;
     syncHub();
+    const asked = new Set();
     for (const f of files) {
       if (run.stop || disabled) { run.left.add(f.filename); continue; }
-      if (!f.url) { run.noLink += 1; run.left.add(f.filename); continue; }
+      const url = f.url || (f.kind === "video" ? await dlLink(f, kind, asked) : null);
+      if (!url) { run.noLink += 1; run.left.add(f.filename); continue; }
       try {
-        await dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: f.kind, url: f.url, filename: f.filename, dir: [key, IG_DL_FOLDERS[kind]] });
+        await dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: f.kind, url, filename: f.filename, dir: [key, IG_DL_FOLDERS[kind]] });
         run.done += 1;
       } catch {
         run.left.add(f.filename);
@@ -1653,11 +1683,18 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
   // stay a DIRECT content script: an ES import makes CRXJS wrap it in a
   // loader/dynamic-import, which Instagram's strict CSP can kill (that would take
   // capture, FBW_IG_LIST and the overlay with it). Run `npm run gen:inline`.
-// Spy posts per day: the profile's own posts (or collabs it co-authors) seen in
-// its grid, not sent yet. The grid page also loads the viewer's home feed — other
-// accounts and ads (measured 2026-10-05) — so the surface alone is not enough: the
-// author decides, by id once known (a record can be relabelled by handle), by
-// handle before. Reels-tab items carry no taken_at; their id is ~30 s earlier.
+// The profile's own post, or a collab it co-authors. The grid page also loads the
+// viewer's home feed — other accounts and ads (measured 2026-10-05) — so the surface
+// alone is not enough: the author decides, by id once known (a record can be
+// relabelled by handle), by handle before. Spy's posts per day and the header download.
+function igOwnPost(rec, handle, ownerId) {
+  const h = String(handle).toLowerCase();
+  const owner = ownerId ? String(ownerId) : null;
+  const isProfile = (id, username) => (owner && id ? String(id) === owner : String(username || "").toLowerCase() === h);
+  return isProfile(rec.userid, rec.username) || (Array.isArray(rec.coauthors) && rec.coauthors.some((c) => c && isProfile(c.id, c.username)));
+}
+// Spy posts per day: the profile's own posts (igOwnPost) seen in its grid, not sent
+// yet. Reels-tab items carry no taken_at; their id is ~30 s earlier.
 // Pinned = pinned by this profile (any pin while its id is unknown). Views (Reels
 // tab), likes and comments go along for the week's top 3; `sent` maps each post
 // to the numbers last sent, so a post goes again only when they move. `sig` is
@@ -1666,14 +1703,11 @@ function spyGridPosts(records, key, ownerId, sent, pkSeconds) {
   const handle = String(key).toLowerCase();
   const surface = "profile:" + handle;
   const owner = ownerId ? String(ownerId) : null;
-  const isProfile = (id, username) =>
-    owner && id ? String(id) === owner : String(username || "").toLowerCase() === handle;
   const out = [];
   for (const rec of records) {
     if (String(rec.surface || "").toLowerCase() !== surface) continue;
     if (!/^\d{3,30}$/.test(rec.pk || "")) continue;
-    const coauthors = Array.isArray(rec.coauthors) ? rec.coauthors : [];
-    if (!isProfile(rec.userid, rec.username) && !coauthors.some((c) => c && isProfile(c.id, c.username))) continue;
+    if (!igOwnPost(rec, handle, ownerId)) continue;
     const createdAt = Number.isInteger(rec.taken_at) ? rec.taken_at : pkSeconds(rec.pk);
     if (!Number.isInteger(createdAt)) continue;
     const num = (v) => (Number.isInteger(v) && v >= 0 ? v : null);

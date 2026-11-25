@@ -1681,6 +1681,15 @@ function igCommentGapMs(random = Math.random) {
     if (e.source === window && e.data && e.data.__fbwIgCollectStop) { collectStop = true; if (collectWake) collectWake(); return; }
     if (e.source === window && e.data && e.data.__fbwIgCollectAsk) { postCollect(); return; }
     if (e.source === window && e.data && e.data.__fbwIgFirstComments) { firstComments(String(e.data.__fbwIgFirstComments)); return; }
+    // The header download's lookup of one video link it still lacks (bridge dlLink), also on a
+    // Spy batch tab: the user clicked. enrichOne keeps the push-back pause.
+    if (e.source === window && e.data && e.data.__fbwIgLink) {
+      const { pk, surface } = e.data.__fbwIgLink;
+      const done = () => window.postMessage({ __fbwIgLinkDone: pk }, location.origin);
+      if (!/^\d{3,30}$/.test(String(pk)) || typeof surface !== "string") { done(); return; }
+      enrichOne({ pk: String(pk), surface }).finally(done);
+      return;
+    }
     if (e.source === window && e.data && e.data.__fbwIgReq)
       send([...new Set(all.values()), ...reelAll.values(), ...allIgCom.values(),
         ...Array.from(users.values(), (user) => ({ __kind: "user", ...user }))]);

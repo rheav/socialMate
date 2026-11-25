@@ -55,8 +55,10 @@ describe("Instagram grid routes", () => {
   });
 });
 
+const ownSource = bridge.match(/^function igOwnPost\([^)]*\) \{[\s\S]*?\n\}/m)[0];
+const igOwnPost = new Function(`${ownSource}; return igOwnPost;`)();
 const gridSource = bridge.match(/^function spyGridPosts\([^)]*\) \{[\s\S]*?\n\}/m)[0];
-const spyGridPosts = new Function(`${gridSource}; return spyGridPosts;`)();
+const spyGridPosts = new Function(`${ownSource}; ${gridSource}; return spyGridPosts;`)();
 // The real decoder, as the overlay uses it.
 const pkSeconds = (pk) => Number(((BigInt(String(pk).split("_")[0]) >> 23n) + 1314220021721n) / 1000n);
 
@@ -305,17 +307,31 @@ describe("thread buttons the analysis tab presses", () => {
 
 // The header's "Baixar capas" click (1.44), run verbatim against stand-ins for the bridge's state.
 const dlClickSource = bridge.match(/  async function onDlClick\(kind\) \{[\s\S]*?\n  \}/)[0];
-function dlClickHarness(files) {
+function dlClickHarness(files, dlLink = async () => null) {
   const pending = [];
   const sent = [];
   const dlJobs = { covers: null, posts: null };
   const onDlClick = new Function("dlJobs", "igSurfaceKey", "location", "hubKey", "dlRecords", "igDlFilesOf", "baseNameFor",
-    "extFromUrl", "syncHub", "dlMedia", "disabled", "IG_DL_FOLDERS", `${dlClickSource}; return onDlClick;`)(
+    "extFromUrl", "syncHub", "dlMedia", "disabled", "IG_DL_FOLDERS", "dlLink", `${dlClickSource}; return onDlClick;`)(
     dlJobs, () => "grid:creator", { pathname: "/creator/", search: "" }, () => "creator", () => [{}],
     () => files, null, null, () => {}, (msg) => { sent.push(msg); return new Promise((r) => pending.push(r)); },
-    false, { covers: "capas", posts: "posts" });
+    false, { covers: "capas", posts: "posts" }, dlLink);
   return { onDlClick, dlJobs, sent, pending };
 }
+describe("header download: only the profile's own posts", () => {
+  const OWNER = "27092017544";
+  const rec = (extra = {}) => ({ username: "truckersebb", userid: OWNER, ...extra });
+  it("drops what the home feed loads beside the grid, and a post relabelled by handle with another id", () => {
+    expect(igOwnPost(rec(), "truckersebb", OWNER)).toBe(true);
+    expect(igOwnPost(rec({ username: "brodyautomates", userid: "999" }), "truckersebb", OWNER)).toBe(false);
+    expect(igOwnPost(rec({ userid: "777" }), "truckersebb", OWNER)).toBe(false);
+  });
+  it("keeps a Reels-tab item by handle while the id is unknown, and a collab it co-authors", () => {
+    expect(igOwnPost(rec({ userid: null }), "TruckerSebb", null)).toBe(true);
+    expect(igOwnPost(rec({ username: "partner", userid: "555", coauthors: [{ id: OWNER, username: "truckersebb" }] }), "truckersebb", OWNER)).toBe(true);
+    expect(igOwnPost(rec({ username: "0phelliamoon", userid: null }), "truckersebb", null)).toBe(false);
+  });
+});
 describe("header download click", () => {
   it("continues the same set after a stop, so the tips count all of it", async () => {
     const files = ["a", "b"].map((n) => ({ url: `https://cdn.test/${n}.jpg`, kind: "image", filename: `creator-${n}.jpg` }));
@@ -333,5 +349,21 @@ describe("header download click", () => {
     await run2;
     expect(h.dlJobs.covers).toMatchObject({ state: "done", total: 2, done: 2 });
     expect(h.sent.map((m) => m.filename)).toEqual(["creator-a.jpg", "creator-b.jpg"]);
+  });
+  it("looks up a video still without its link right before downloading it, one at a time", async () => {
+    const files = ["a", "b"].map((n) => ({ url: null, kind: "video", filename: `creator-${n}.mp4` }));
+    const asked = [];
+    const h = dlClickHarness(files, async (f) => {
+      asked.push(f.filename);
+      return f.filename === "creator-a.mp4" ? "https://cdn.test/a.mp4" : null;
+    });
+    const run = h.onDlClick("posts");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual(["creator-a.mp4"]); // b waits for a's download
+    h.pending.shift()();
+    await run;
+    expect(asked).toEqual(["creator-a.mp4", "creator-b.mp4"]);
+    expect(h.sent.map((m) => m.url)).toEqual(["https://cdn.test/a.mp4"]);
+    expect(h.dlJobs.posts).toMatchObject({ state: "partial", total: 2, done: 1, noLink: 1 });
   });
 });
