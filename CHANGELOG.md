@@ -16,6 +16,19 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.49.0] — 2026-11-25
+
+### Added
+- **Instagram: filtro de mínimos na barra da grade.** "Filtro" abre um quadro acima da barra com Views, Comentários e Curtidas. Dá para digitar o mínimo ("10k", "10 mil", "1,5M", lidos pelo `parseCount`) ou clicar num atalho (1K, 10K, 100K, 1M…). Cada mínimo ativo vira um chip com ponto âmbar ("≥ 10K views ✕"), e o ✕ tira só aquele. São as mesmas regras `gte` do `sw_ig_query` que o painel edita, então a grade compactada, o contador, a lista do painel e os downloads do cabeçalho seguem os mínimos sem código novo. Filtros feitos no painel que a barra não edita ficam num chip próprio ("1 filtro ✕").
+  - O texto digitado espera 350 ms de pausa antes de gravar, porque cada gravação chega ao storage, ao painel e às outras abas. O quadro fecha em "Pronto", Esc ou clique fora, e o listener de clique fora só existe enquanto ele está aberto.
+- **"Últimos 3 dias"** na lista de períodos (barra, painel do Instagram e do TikTok).
+
+### Changed
+- **As três barras da grade (Instagram, TikTok e Reels do Facebook) ganharam o visual "Sala do Flow"** do `nord-theme`, com o metal dos relatórios do Hub: doca de vidro fosco de 46 px, reflexo de 162° e aresta, fios de 1 px no lugar de bordas, ícones Lucide, cor só como ponto ou anel, e sky só no período ativo e no "Pronto". Recolhida, ela mostra o que está filtrando (`⇅ ● 3 dias ● 2 filtros`). Fonte: Geist se estiver instalada, senão a do sistema (sem embutir). Todas as regras ficam sob `#sw-psort`, para o CSS do site não vazar. Mockup aprovado: `docs/research/ig-bar-nord-mockup.html`.
+- Reels do Facebook: "Vídeos" e "Miniaturas" viraram pílulas de vidro da barra e ficam antes do "–", depois de um fio separador.
+
+Verificado ao vivo em 2026-11-25 (Chrome headless, cookies copiados). Busca *tarot* com 3 dias + 10K views (atalho) + 100 comentários (digitado) deu "1 de 24", com os chips "≥ 10K views" e "≥ 100 coment.", e o post que sobrou tem 159K views, 8,7K comentários e é de 24/11. Parado com o filtro ligado, com o quadro aberto e fechado: 0 mutações na barra, 0 escritas na grade, 0 long tasks e 0 requests em 16 s. Recolhida: "3 dias · 2 filtros". Reels do Facebook (*natgeo*): barra nova com Vídeos/Miniaturas antes do "–". O TikTok não foi aberto ao vivo (headless dá captcha lá): ele usa a mesma barra, sem período e sem quadro, coberto pelos testes.
+
 ## [1.48.0] — 2026-11-25
 
 ### Changed
