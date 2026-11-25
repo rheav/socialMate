@@ -45,6 +45,8 @@ const TARGETS = {
     // The reach tiers (views ÷ followers) the stats chip is graded on.
     "src/lib/shared/ttFormat.js",
     "src/lib/shared/fbQuery.js",
+    // feedQuery and pageSorter read the period list (DATE_RANGES) from it.
+    "src/lib/shared/harvest.js",
     "src/lib/shared/feedQuery.js",
     "src/lib/shared/gridSort.js",
     "src/lib/shared/pageSorter.js",

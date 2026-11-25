@@ -117,6 +117,12 @@ describe("normalizeQuery", () => {
     expect(q.filters).toEqual([{ field: "likes", op: "gt", value: 1, valueTo: null }]);
   });
 
+  it("keeps a known period and drops anything else", () => {
+    expect(normalizeQuery({ period: "7d" }, FIELDS).period).toBe("7d");
+    expect(normalizeQuery({ period: "8d" }, FIELDS).period).toBe("all");
+    expect(normalizeQuery({}, FIELDS).period).toBe("all");
+  });
+
   it("survives garbage from storage", () => {
     expect(normalizeQuery(null, FIELDS)).toEqual(emptyQuery());
     expect(normalizeQuery("x", FIELDS)).toEqual(emptyQuery());
@@ -150,5 +156,6 @@ describe("querySignature", () => {
     const a = { ...emptyQuery(), sorts: [{ key: "views", dir: "desc" }] };
     expect(querySignature(a)).toBe(querySignature({ ...a }));
     expect(querySignature(a)).not.toBe(querySignature({ ...a, join: "any" }));
+    expect(querySignature(a)).not.toBe(querySignature({ ...a, period: "7d" }));
   });
 });

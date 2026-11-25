@@ -154,3 +154,113 @@ describe("makePageSorter", () => {
     history.pushState({}, "", "/");
   });
 });
+
+// Two tiles per row inside a virtualizer-like column, the shape Instagram draws.
+// `ages` maps a post key to its age in days (null = date unknown).
+function mountGrid(storage, ages, extra = {}) {
+  const keys = Object.keys(ages);
+  const rows = [];
+  for (let i = 0; i < keys.length; i += 2) rows.push(keys.slice(i, i + 2));
+  document.body.innerHTML = `<main><div class="col" style="display: flex; flex-direction: column; padding-top: 0px;">${rows
+    .map((r) => `<div class="row">${r.map((k) => `<div class="cell"><a href="/p/${k}/"><img></a></div>`).join("")}</div>`)
+    .join("")}</div></main>`;
+  const now = Math.floor(Date.now() / 1000);
+  return track(makePageSorter({
+    storage,
+    storageKey: "q",
+    fields: FIELDS,
+    linkSelector: 'a[href*="/p/"]',
+    keyOf,
+    recordOf: () => null,
+    timeOf: (k) => (ages[k] == null ? null : now - ages[k] * 86400),
+    flowOf: (cell) => cell.parentElement.parentElement,
+    ...extra,
+  }));
+}
+// A lone tile's row is its cell, so ask each link whether anything around it is hidden.
+const hiddenKeys = () => [...document.querySelectorAll(".col a")].filter((a) => a.closest('[data-sw-hidden="1"]')).map(keyOf);
+const bar = (ps) => document.querySelector(`#sw-psort [data-ps="${ps}"]`);
+
+describe("makePageSorter — period", () => {
+  beforeEach(() => { document.body.innerHTML = ""; });
+  afterEach(() => { while (live.length) live.pop().destroy(); });
+
+  it("hides posts older than the period from the date alone, keeping undated ones", async () => {
+    const st = fakeStorage({ q: { period: "7d" } });
+    const ps = mountGrid(st, { n1: 1, n2: 3, o1: 10, u: null });
+    await flush();
+    ps.applyNow();
+    expect(hiddenKeys()).toEqual(["o1"]);
+  });
+
+  it("packs the rows while hiding and gives the site's layout back when cleared", async () => {
+    const st = fakeStorage({ q: { period: "7d" } });
+    const ps = mountGrid(st, { n1: 1, o1: 10, n2: 2, o2: 20 });
+    await flush();
+    ps.applyNow();
+    const col = document.querySelector(".col");
+    expect(col.hasAttribute("data-sw-flow")).toBe(true);
+    expect(col.style.getPropertyValue("--sw-cols")).toBe("2");
+    st.fire("q", { period: "all" });
+    ps.applyNow();
+    expect(col.hasAttribute("data-sw-flow")).toBe(false);
+    expect(hiddenKeys()).toEqual([]);
+  });
+
+  it("says the period is over on a newest-first grid, past the pinned slots", async () => {
+    const st = fakeStorage({ q: { period: "7d" } });
+    // p1: an old pinned post on top; then newest first.
+    const ps = mountGrid(st, { p1: 300, n1: 1, n2: 2, o1: 9, o2: 12 }, { chronological: () => true });
+    await flush();
+    ps.applyNow();
+    expect(hiddenKeys()).toEqual(["p1", "o1", "o2"]);
+    expect(bar("count").textContent).toBe("2 posts · fim do período ✓");
+    expect(bar("more").style.display).toBe("none");
+  });
+
+  it("counts what is left and offers more on a mixed grid", async () => {
+    const st = fakeStorage({ q: { period: "7d" } });
+    const ps = mountGrid(st, { o1: 30, n1: 1, o2: 9, n2: 2 });
+    await flush();
+    ps.applyNow();
+    expect(bar("count").textContent).toBe("2 de 4");
+    expect(bar("more").style.display).toBe("");
+    expect(bar("badge").textContent).toBe("7d");
+  });
+
+  it("the bar's period select writes the query back to storage", async () => {
+    const st = fakeStorage({});
+    const ps = mountGrid(st, { n1: 1, o1: 40 });
+    await flush();
+    ps.applyNow();
+    const sel = bar("period");
+    sel.value = "30d";
+    sel.dispatchEvent(new Event("change"));
+    expect(st.data.q.period).toBe("30d");
+    ps.applyNow();
+    expect(hiddenKeys()).toEqual(["o1"]);
+  });
+
+  it("a repeated pass writes nothing to the DOM (no observer feedback loop)", async () => {
+    const st = fakeStorage({ q: { period: "7d", filters: [{ field: "views", op: "gte", value: 1 }] } });
+    const ps = mountGrid(st, { n1: 1, o1: 40, n2: 2 });
+    await flush();
+    ps.applyNow();
+    const mo = new MutationObserver(() => {});
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    ps.applyNow();
+    ps.applyNow();
+    expect(mo.takeRecords()).toHaveLength(0);
+    mo.disconnect();
+  });
+
+  it("without timeOf (TikTok, Facebook) there is no period control and the period is ignored", async () => {
+    const st = fakeStorage({ q: { period: "7d" } });
+    const ps = mount(st);
+    await flush();
+    ps.applyNow();
+    expect(document.getElementById("sw-psort")).not.toBe(null);
+    expect(bar("period")).toBe(null);
+    expect(document.querySelectorAll('[data-sw-hidden="1"]')).toHaveLength(0);
+  });
+});

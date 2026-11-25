@@ -1,12 +1,14 @@
 // The feed query: which posts to keep and in what order. Canonical source —
-// INLINED into the Instagram bridge and the TikTok relay (see ./README.md: no
-// imports allowed here), and imported by the panel, so the side panel's list and
+// INLINED into the Instagram bridge and the TikTok relay after ./harvest.js (see
+// ./README.md: sibling imports only), and imported by the panel, so the side panel's list and
 // the site's own grid (reordered in place) always agree.
 //
 // Shape, as stored in chrome.storage.local (sw_ig_query / sw_tt_query):
 //   { version: 1, join: "all" | "any",
 //     sorts:   [{ key, dir: "asc" | "desc" }, …],        // first = primary
-//     filters: [{ field, op, value, valueTo }, …] }
+//     filters: [{ field, op, value, valueTo }, …],
+//     period:  "all" | a DATE_RANGES value ("7d", "30d"…) }  // how far back to show
+import { DATE_RANGES } from "./harvest.js";
 //
 // The engine knows nothing about a platform. A FIELD MAP does
 // ({ key: { kind: "number" | "text" | "date" | "enum", get(rec, ctx), values? } }),
@@ -30,7 +32,7 @@ export function isSortableField(def) {
 }
 
 export function emptyQuery() {
-  return { version: 1, join: "all", sorts: [], filters: [] };
+  return { version: 1, join: "all", sorts: [], filters: [], period: "all" };
 }
 
 const isBlank = (v) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
@@ -40,6 +42,7 @@ export function normalizeQuery(q, fields) {
   const out = emptyQuery();
   if (!q || typeof q !== "object") return out;
   out.join = q.join === "any" ? "any" : "all";
+  if (DATE_RANGES.some((r) => r.value === q.period)) out.period = q.period;
   const seen = new Set();
   for (const s of Array.isArray(q.sorts) ? q.sorts : []) {
     if (!s || !fields[s.key] || seen.has(s.key) || (s.dir !== "asc" && s.dir !== "desc")) continue;
@@ -153,5 +156,5 @@ export function withPrimarySort(q, key, dir) {
 
 /** Cheap identity for "did the query change?" checks. */
 export function querySignature(q) {
-  return JSON.stringify([q.join, q.sorts, q.filters]);
+  return JSON.stringify([q.join, q.sorts, q.filters, q.period || "all"]);
 }

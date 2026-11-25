@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — filtro de período na barra do Instagram</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c1014; color: #f5f5f5; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+  /* ---- mockup controls (not part of the design) ---- */
+  .mk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+    padding: 10px 24px; background: #1b1f2a; border-bottom: 1px solid #2c3242; font-size: 12px; color: #aab3c5; }
+  .mk b { color: #fff; font-weight: 600; margin-right: 6px; }
+  .mk label { cursor: pointer; margin-right: 10px; }
+  .mk .note { margin-left: auto; opacity: .7; }
+
+  /* ---- stand-in page ---- */
+  .page { max-width: 1060px; margin: 0 auto; padding: 28px 24px 140px; }
+  .head { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+  .avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, #6b4fd8, #c94f8a); }
+  .head h1 { margin: 0; font-size: 20px; }
+  .head p { margin: 4px 0 0; color: #a8a8a8; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .tile { position: relative; aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; }
+  .tile .age { position: absolute; left: 8px; bottom: 8px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.55);
+    font: 600 11px/1 -apple-system, sans-serif; }
+  .tile .pin { position: absolute; right: 8px; top: 8px; font-size: 14px; }
+  .tile[data-out="1"] { display: none; }            /* the whole mechanism: one attribute + one rule */
+
+  /* ---- the bar (PS_CSS from pageSorter.js, plus the period control) ---- */
+  #sw-psort { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10; display: flex;
+    align-items: center; gap: 6px; padding: 6px 8px 6px 10px; border-radius: 999px; background: rgba(17,20,32,.92);
+    border: 1px solid rgba(150,185,255,.35); box-shadow: 0 6px 24px rgba(0,0,0,.45); backdrop-filter: blur(8px);
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #fff; white-space: nowrap; }
+  #sw-psort .ps-lbl { opacity: .7; }
+  #sw-psort select { appearance: none; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14);
+    border-radius: 999px; padding: 6px 10px; font: inherit; cursor: pointer; max-width: 170px; }
+  #sw-psort select option { color: #111; }
+  #sw-psort button { display: grid; place-items: center; height: 26px; min-width: 26px; padding: 0 8px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14); font: inherit; }
+  #sw-psort button:hover, #sw-psort select:hover { background: rgba(255,255,255,.16); }
+  #sw-psort .ps-sep { width: 1px; height: 18px; background: rgba(255,255,255,.16); margin: 0 2px; }
+  /* period ON = same blue as the bar's border, a notch stronger, so "posts are hidden" is never silent */
+  #sw-psort .ps-on { background: rgba(110,150,255,.22); border-color: rgba(150,185,255,.7); }
+  #sw-psort .ps-chips { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.06); }
+  #sw-psort .ps-chips button { height: 22px; min-width: 0; padding: 0 9px; border-color: transparent; background: transparent; }
+  #sw-psort .ps-chips button[aria-pressed="true"] { background: rgba(110,150,255,.3); border-color: rgba(150,185,255,.7); }
+  #sw-psort .ps-count { opacity: .75; font-weight: 500; }
+  #sw-psort .ps-end { color: #86efac; font-weight: 600; }
+  #sw-psort .ps-mini { display: flex; gap: 0; }
+  #sw-psort .ps-badge { margin-left: 4px; padding: 2px 6px; border-radius: 999px; background: rgba(110,150,255,.3); font-size: 10px; }
+  #sw-psort[data-min="1"] .ps-full { display: none !important; }
+  #sw-psort:not([data-min="1"]) .ps-mini { display: none !important; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="mk">
+  <span><b>Superfície</b>
+    <label><input type="radio" name="surf" value="profile" checked> Perfil (cronológico)</label>
+    <label><input type="radio" name="surf" value="search"> Busca / hashtag (misturado)</label></span>
+  <span><b>Variante</b>
+    <label><input type="radio" name="variant" value="select" checked> A · select</label>
+    <label><input type="radio" name="variant" value="chips"> B · chips</label></span>
+  <span class="note">Mockup — os tiles são placeholders; a idade vem do shortcode.</span>
+</div>
+
+<div class="page">
+  <div class="head">
+    <div class="avatar"></div>
+    <div><h1 id="title">@perfil.exemplo</h1><p id="sub">248 posts · posta ~2×/dia</p></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="sw-psort">
+  <button type="button" class="ps-mini" data-ps="expand" title="Ordenar e filtrar a grade">⇅<span class="ps-badge" id="miniBadge" hidden></span></button>
+  <span class="ps-full ps-lbl">Ordenar</span>
+  <select class="ps-full" title="Ordenar a grade por">
+    <option>Padrão do site</option><option>Visualizações</option><option>Curtidas</option><option>TE %</option><option>Data</option>
+  </select>
+  <span class="ps-full ps-sep"></span>
+  <span class="ps-full ps-lbl" id="perLbl">Período</span>
+  <select class="ps-full" id="perSelect" title="Esconder posts mais antigos que">
+    <option value="all">Tudo</option>
+    <option value="7d">Últimos 7 dias</option>
+    <option value="14d">Últimos 14 dias</option>
+    <option value="30d">Últimos 30 dias</option>
+    <option value="90d">Últimos 90 dias</option>
+    <option value="180d">Últimos 180 dias</option>
+    <option value="1y">Último ano</option>
+  </select>
+  <span class="ps-full ps-chips" id="perChips" hidden>
+    <button type="button" data-v="all">Tudo</button>
+    <button type="button" data-v="7d">7d</button>
+    <button type="button" data-v="30d">30d</button>
+    <button type="button" data-v="90d">90d</button>
+  </span>
+  <span class="ps-full ps-count" id="count" hidden></span>
+  <button type="button" class="ps-full" id="more" title="Pedir mais uma página ao Instagram" hidden>+ mais</button>
+  <button type="button" class="ps-full" data-ps="min" title="Recolher">–</button>
+</div>
+
+<script>
+const DAYS = { all: null, "7d": 7, "14d": 14, "30d": 30, "90d": 90, "180d": 180, "1y": 365 };
+const SHORT = { "7d": "7d", "14d": "14d", "30d": "30d", "90d": "90d", "180d": "180d", "1y": "1a" };
+const HUES = [262, 330, 200, 24, 150, 290, 12, 180];
+
+// Profile: newest first, with two old pinned posts on top (as Instagram does).
+// Search: relevance order, ages all over the place (measured on "tarot": 4 of 24 within 7 days).
+const PROFILE = [210, 95, 0.0, 0.6, 0.9, 1.0, 3.0, 3.6, 5.0, 6.0, 6.6, 7.0, 7.6, 7.9, 9.1, 10.4, 12, 13.5, 15, 18, 22, 26, 31, 37];
+const SEARCH = [494, 21, 207, 279, 27, 1.0, 47, 254, 20.8, 211, 87.5, 240, 194, 4.2, 6.7, 179, 22, 32.6, 24.5, 82, 76, 129, 1.2, 244];
+let surface = "profile", variant = "select", period = "all", loaded = 24, minimized = false;
+
+const $ = (s) => document.querySelector(s);
+const ageText = (d) => (d < 1 ? `há ${Math.max(1, Math.round(d * 24))} h` : d < 60 ? `há ${Math.round(d)} d` : `há ${Math.round(d / 30)} m`);
+
+function ages() {
+  const base = surface === "profile" ? PROFILE : SEARCH;
+  const out = base.slice();
+  // "+ mais": another page of the same mix, older on a profile.
+  for (let p = 1; out.length < loaded; p++) out.push(...base.map((d) => (surface === "profile" ? d + 40 * p : d)));
+  return out.slice(0, loaded);
+}
+
+function render() {
+  const g = $("#grid");
+  const list = ages();
+  g.innerHTML = list.map((d, i) => {
+    const pinned = surface === "profile" && i < 2;
+    const h = HUES[i % HUES.length];
+    return `<div class="tile" data-age="${d}" style="background:linear-gradient(160deg,hsl(${h} 45% 34%),hsl(${(h + 40) % 360} 50% 18%))">` +
+      `${pinned ? '<span class="pin">📌</span>' : ""}<span class="age">${ageText(d)}</span></div>`;
+  }).join("");
+  apply();
+}
+
+function apply() {
+  const days = DAYS[period];
+  const tiles = [...document.querySelectorAll(".tile")];
+  let kept = 0, endSeen = false;
+  tiles.forEach((t, i) => {
+    const out = days != null && Number(t.dataset.age) > days;
+    t.dataset.out = out ? "1" : "";
+    if (!out) kept++;
+    // Profile: the first NON-pinned post past the cutoff means nothing newer comes after it.
+    if (out && surface === "profile" && i >= 2) endSeen = true;
+  });
+  const on = days != null;
+  $("#perSelect").classList.toggle("ps-on", on);
+  $("#perSelect").value = period;
+  document.querySelectorAll("#perChips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === period)));
+  const c = $("#count");
+  c.hidden = !on;
+  c.className = "ps-full " + (on && surface === "profile" && endSeen ? "ps-end" : "ps-count");
+  c.textContent = !on ? "" : surface === "profile" && endSeen ? `${kept} posts · fim do período ✓` : `${kept} de ${tiles.length}`;
+  $("#more").hidden = !on || surface === "profile";
+  const badge = $("#miniBadge");
+  badge.hidden = !on;
+  badge.textContent = on ? SHORT[period] : "";
+  $("#sw-psort").dataset.min = minimized ? "1" : "";
+}
+
+function setVariant(v) {
+  variant = v;
+  $("#perSelect").hidden = v !== "select";
+  $("#perLbl").hidden = v !== "select";
+  $("#perChips").hidden = v !== "chips";
+  if (v === "chips" && !["all", "7d", "30d", "90d"].includes(period)) period = "7d";
+  apply();
+}
+
+document.querySelectorAll('input[name="surf"]').forEach((r) => r.addEventListener("change", (e) => {
+  surface = e.target.value; loaded = 24;
+  $("#title").textContent = surface === "profile" ? "@perfil.exemplo" : "Resultados para “tarot”";
+  $("#sub").textContent = surface === "profile" ? "248 posts · posta ~2×/dia" : "busca por palavra-chave · ordem de relevância";
+  render();
+}));
+document.querySelectorAll('input[name="variant"]').forEach((r) => r.addEventListener("change", (e) => setVariant(e.target.value)));
+$("#perSelect").addEventListener("change", (e) => { period = e.target.value; apply(); });
+document.querySelectorAll("#perChips button").forEach((b) => b.addEventListener("click", () => { period = b.dataset.v; apply(); }));
+$("#more").addEventListener("click", () => { loaded += 24; render(); });
+document.querySelector('[data-ps="min"]').addEventListener("click", () => { minimized = true; apply(); });
+document.querySelector('[data-ps="expand"]').addEventListener("click", () => { minimized = false; apply(); });
+
+const q = new URLSearchParams(location.search);
+if (q.get("surface")) document.querySelector(`input[name="surf"][value="${q.get("surface")}"]`).click();
+if (q.get("variant")) document.querySelector(`input[name="variant"][value="${q.get("variant")}"]`).click();
+if (q.get("period")) period = q.get("period");
+if (q.get("min")) minimized = true;
+render();
+</script>
+</body>
+</html>

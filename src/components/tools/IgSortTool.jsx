@@ -66,6 +66,7 @@ import {
   filterBySurface,
   engagementRate,
   fmtER,
+  pkSeconds,
 } from "@/lib/igMedia";
 
 // The sort select's options come from the query's field map, so a key picked on
@@ -101,8 +102,10 @@ export default function IgSortTool() {
       return p.key === "default" ? q : withPrimarySort(q, p.key, p.dir === "desc" ? "asc" : "desc");
     });
   // Item 4: a hashtag search is mostly old posts — "what worked lately" needs a
-  // window, not just an ordering.
-  const [dateRange, setDateRange] = useState("all");
+  // window, not just an ordering. Part of the shared query, so the page's bar
+  // hides the same posts this list leaves out.
+  const dateRange = query.period;
+  const setDateRange = (v) => setQuery((q) => ({ ...q, period: v }));
   // Item 5: ER weights are a setting now. Stored in local storage so the on-page
   // overlay recomputes with the same numbers the panel sorts by.
   const [erW, setErW] = useState(ER_WEIGHTS);
@@ -203,7 +206,8 @@ export default function IgSortTool() {
 
   const view = resolveSurface(pick, surface);
   const scopedAll = filterBySurface(records, view);
-  const scoped = scopedAll.filter((r) => withinDateRange(r.taken_at, dateRange));
+  // The Reels tab ships no taken_at; the pk carries the mint time (same rule as the bar).
+  const scoped = scopedAll.filter((r) => withinDateRange(r.taken_at ?? pkSeconds(r.pk), dateRange));
   const sorted = applyQuery(scoped, query, IG_QUERY_FIELDS, { weights: erW });
   const stagger = useStagger(`${JSON.stringify(query)}|${dateRange}|${view}`);
 
