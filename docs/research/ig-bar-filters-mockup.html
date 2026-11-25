@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — "Últimos 3 dias" e filtro de views/comentários na barra</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c1014; color: #f5f5f5; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+  /* ---- mockup controls (not part of the design) ---- */
+  .mk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+    padding: 10px 24px; background: #1b1f2a; border-bottom: 1px solid #2c3242; font-size: 12px; color: #aab3c5; }
+  .mk b { color: #fff; font-weight: 600; margin-right: 6px; }
+  .mk label { cursor: pointer; margin-right: 10px; }
+  .mk .note { margin-left: auto; opacity: .7; }
+
+  /* ---- stand-in page ---- */
+  .page { max-width: 1060px; margin: 0 auto; padding: 28px 24px 160px; }
+  .head { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+  .avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, #6b4fd8, #c94f8a); }
+  .head h1 { margin: 0; font-size: 20px; }
+  .head p { margin: 4px 0 0; color: #a8a8a8; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .tile { position: relative; aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; }
+  .tile[data-out="1"] { display: none; }
+  .tile .stats { position: absolute; left: 8px; bottom: 8px; display: grid; gap: 3px; padding: 6px 8px; border-radius: 8px;
+    background: rgba(0,0,0,.6); font: 600 11px/1.2 -apple-system, sans-serif; }
+  .tile .kind { position: absolute; right: 8px; top: 8px; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,.55); font: 600 10px/1.2 sans-serif; }
+
+  /* ---- the bar: PS_CSS from pageSorter.js (1.48) ---- */
+  #sw-psort { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10; display: flex;
+    align-items: center; gap: 6px; padding: 6px 8px 6px 10px; border-radius: 999px; background: rgba(17,20,32,.92);
+    border: 1px solid rgba(150,185,255,.35); box-shadow: 0 6px 24px rgba(0,0,0,.45); backdrop-filter: blur(8px);
+    font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #fff; white-space: nowrap; }
+  #sw-psort .ps-lbl { opacity: .7; }
+  #sw-psort select { appearance: none; background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14);
+    border-radius: 999px; padding: 6px 10px; font: inherit; cursor: pointer; max-width: 170px; }
+  #sw-psort select option { color: #111; }
+  #sw-psort button { display: grid; place-items: center; height: 26px; min-width: 26px; padding: 0 8px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14); font: inherit; }
+  #sw-psort button:hover, #sw-psort select:hover { background: rgba(255,255,255,.16); }
+  #sw-psort .ps-sep { width: 1px; height: 18px; background: rgba(255,255,255,.16); margin: 0 2px; }
+  #sw-psort .ps-on { background: rgba(110,150,255,.22); border-color: rgba(150,185,255,.7); }
+  #sw-psort .ps-count { opacity: .75; font-weight: 500; }
+  #sw-psort .ps-mini { display: flex; align-items: center; gap: 4px; }
+  #sw-psort .ps-badge { padding: 2px 6px; border-radius: 999px; background: rgba(110,150,255,.3); font-size: 10px; }
+  #sw-psort .ps-badge.ps-y { background: rgba(250,204,21,.25); color: #fde68a; }
+  #sw-psort[data-min="1"] .ps-full { display: none !important; }
+  #sw-psort:not([data-min="1"]) .ps-mini { display: none !important; }
+  [hidden] { display: none !important; }
+
+  /* ---- new: filter chips (same yellow as today's "N filtros ✕") ---- */
+  #sw-psort .ps-chip { display: flex; gap: 6px; color: #facc15; border-color: rgba(250,204,21,.45); background: rgba(250,204,21,.08); }
+  #sw-psort .ps-chip .x { opacity: .7; }
+  #sw-psort .ps-add { color: #cbd5e1; }
+  #sw-psort .ps-add.ps-open { background: rgba(255,255,255,.16); }
+
+  /* ---- new: the popover above the bar (variant B) ---- */
+  .ps-pop { position: absolute; bottom: calc(100% + 10px); right: 40px; width: 360px; padding: 14px; border-radius: 14px;
+    background: rgba(17,20,32,.97); border: 1px solid rgba(150,185,255,.35); box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    font: 500 12px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; white-space: normal; }
+  .ps-pop h4 { margin: 0 0 10px; font-size: 12px; font-weight: 600; opacity: .8; }
+  .ps-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px 10px; margin-bottom: 10px; }
+  .ps-row .nm { font-weight: 600; }
+  .ps-in { display: flex; align-items: center; gap: 6px; }
+  .ps-in span { opacity: .6; }
+  .ps-in input { width: 92px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
+    background: rgba(255,255,255,.06); color: #fff; font: inherit; }
+  .ps-in input:focus { outline: none; border-color: rgba(150,185,255,.8); }
+  .ps-presets { grid-column: 2; display: flex; gap: 4px; }
+  .ps-presets button { height: 22px !important; min-width: 0 !important; padding: 0 8px !important; font-size: 11px !important; opacity: .85; }
+  .ps-presets button[aria-pressed="true"] { background: rgba(250,204,21,.18) !important; border-color: rgba(250,204,21,.6) !important; color: #fde68a; opacity: 1; }
+  .ps-hint { margin: 2px 0 12px; opacity: .55; font-size: 11px; }
+  .ps-foot { display: flex; justify-content: space-between; }
+
+  /* ---- variant A: presets inline ---- */
+  #sw-psort .ps-presel.ps-act { color: #facc15; border-color: rgba(250,204,21,.55); background: rgba(250,204,21,.1); }
+</style>
+</head>
+<body>
+
+<div class="mk">
+  <span><b>Variante</b>
+    <label><input type="radio" name="variant" value="B" checked> B · chips + popover (recomendada)</label>
+    <label><input type="radio" name="variant" value="A"> A · selects de faixa fixa</label></span>
+  <span class="note">Mockup — tiles com dados fictícios. Fotos/carrosséis não têm views.</span>
+</div>
+
+<div class="page">
+  <div class="head">
+    <div class="avatar"></div>
+    <div><h1>Resultados para “tarot”</h1><p>busca por palavra-chave · ordem de relevância</p></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="sw-psort">
+  <button type="button" class="ps-mini" data-ps="expand" title="Ordenar e filtrar a grade">⇅<span class="ps-badge" id="bPer" hidden></span><span class="ps-badge ps-y" id="bFlt" hidden></span></button>
+  <span class="ps-full ps-lbl">Ordenar</span>
+  <select class="ps-full"><option>Padrão do site</option><option>Visualizações</option><option>Comentários</option><option>TE %</option></select>
+  <span class="ps-full ps-sep"></span>
+  <span class="ps-full ps-lbl">Período</span>
+  <select class="ps-full" id="per">
+    <option value="all">Tudo</option>
+    <option value="3">Últimos 3 dias</option>
+    <option value="7">Últimos 7 dias</option>
+    <option value="14">Últimos 14 dias</option>
+    <option value="30">Últimos 30 dias</option>
+    <option value="90">Últimos 90 dias</option>
+    <option value="180">Últimos 180 dias</option>
+    <option value="365">Último ano</option>
+  </select>
+  <span class="ps-full ps-sep"></span>
+  <!-- B: chips + popover -->
+  <span class="ps-full" id="vB" style="display:contents">
+    <span id="chips" style="display:contents"></span>
+    <button type="button" class="ps-full ps-add" id="add" title="Mostrar só posts com um mínimo de views, comentários ou curtidas">+ Filtro</button>
+  </span>
+  <!-- A: preset selects -->
+  <span class="ps-full" id="vA" style="display:none">
+    <span class="ps-lbl">Views ≥</span>
+    <select class="ps-presel" data-m="views"><option value="">qualquer</option><option value="1000">1K</option><option value="10000">10K</option><option value="50000">50K</option><option value="100000">100K</option><option value="1000000">1M</option></select>
+    <span class="ps-lbl">Coment. ≥</span>
+    <select class="ps-presel" data-m="comments"><option value="">qualquer</option><option value="10">10</option><option value="50">50</option><option value="100">100</option><option value="500">500</option><option value="1000">1K</option></select>
+  </span>
+  <span class="ps-full ps-count" id="count" hidden></span>
+  <button type="button" class="ps-full" id="more" hidden>+ mais</button>
+  <button type="button" class="ps-full" data-ps="min" title="Recolher">–</button>
+
+  <div class="ps-pop" id="pop" hidden>
+    <h4>Mostrar só posts com, no mínimo:</h4>
+    <div class="ps-row" data-m="views">
+      <span class="nm">Views</span>
+      <span class="ps-in"><span>≥</span><input placeholder="ex.: 10k" inputmode="decimal"></span>
+      <span class="ps-presets"><button data-v="1000">1K</button><button data-v="10000">10K</button><button data-v="100000">100K</button><button data-v="1000000">1M</button></span>
+    </div>
+    <div class="ps-row" data-m="comments">
+      <span class="nm">Comentários</span>
+      <span class="ps-in"><span>≥</span><input placeholder="ex.: 100" inputmode="decimal"></span>
+      <span class="ps-presets"><button data-v="10">10</button><button data-v="100">100</button><button data-v="500">500</button><button data-v="1000">1K</button></span>
+    </div>
+    <div class="ps-row" data-m="likes">
+      <span class="nm">Curtidas</span>
+      <span class="ps-in"><span>≥</span><input placeholder="ex.: 1 mil" inputmode="decimal"></span>
+      <span class="ps-presets"><button data-v="100">100</button><button data-v="1000">1K</button><button data-v="10000">10K</button><button data-v="100000">100K</button></span>
+    </div>
+    <p class="ps-hint">Aceita “10k”, “10 mil”, “1,5M”. Vale para todos ao mesmo tempo. Fotos e carrosséis não têm views: um mínimo de views esconde eles.</p>
+    <div class="ps-foot"><button type="button" id="clear">Limpar</button><button type="button" id="done">Pronto</button></div>
+  </div>
+</div>
+
+<script>
+const METRICS = { views: { word: "views", short: "views" }, comments: { word: "comentários", short: "coment." }, likes: { word: "curtidas", short: "curt." } };
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(n)).replace(".", ",");
+// Stand-in for counts.js parseCount ("10k", "10 mil", "1,5M", "10.000").
+function parseCount(t) {
+  const m = String(t).trim().toLowerCase().match(/^([\d.,]+)\s*(k|mil|m|mi)?$/);
+  if (!m) return null;
+  const unit = { k: 1e3, mil: 1e3, m: 1e6, mi: 1e6 }[m[2]] || 1;
+  const num = unit > 1 ? parseFloat(m[1].replace(",", ".")) : parseInt(m[1].replace(/[.,]/g, ""), 10);
+  return Number.isFinite(num) ? Math.round(num * unit) : null;
+}
+
+// 24 tiles: age in days, views (null = photo/carousel), comments, likes.
+const T = [
+  [1.0, 261400, 115, 7300], [4.2, 150000, 8300, 14500], [21, 1400, 128, 153], [6.7, 140700, 344, 4300],
+  [2.1, null, 14, 1600], [1.2, 10300, 396, 907], [2.8, 1500000, 19500, 72800], [207, 32000, 41, 800],
+  [279, 980000, 2100, 31000], [0.6, 8200, 12, 140], [47, 12000, 90, 600], [254, null, 3, 90],
+  [5.0, 3000000, 520, 1200], [6.0, 23100, 77, 410], [194, 6100, 8, 120], [2.5, 640, 2, 30],
+  [1.7, 51000, 230, 2100], [32, 7000, 19, 300], [3.4, null, 61, 2200], [76, 44000, 300, 2500],
+  [8.5, 90000, 410, 5100], [0.3, 2100, 31, 77], [129, 18000, 44, 700], [2.2, 12500, 9, 260],
+];
+const HUES = [262, 330, 200, 24, 150, 290, 12, 180];
+let period = "all", min = { views: null, comments: null, likes: null }, minimized = false, variant = "B";
+
+function render() {
+  $("#grid").innerHTML = T.map(([d, v, c, l], i) => {
+    const h = HUES[i % HUES.length];
+    const age = d < 1 ? `${Math.round(d * 24)} h` : `${Math.round(d)} d`;
+    return `<div class="tile" data-i="${i}" style="background:linear-gradient(160deg,hsl(${h} 45% 34%),hsl(${(h + 40) % 360} 50% 18%))">` +
+      (v == null ? `<span class="kind">foto</span>` : "") +
+      `<span class="stats"><span>👁 ${v == null ? "—" : fmt(v)}</span><span>💬 ${fmt(c)} · ♡ ${fmt(l)}</span><span>há ${age}</span></span></div>`;
+  }).join("");
+  apply();
+}
+
+function apply() {
+  let kept = 0;
+  document.querySelectorAll(".tile").forEach((t) => {
+    const [d, v, c, l] = T[+t.dataset.i];
+    const val = { views: v, comments: c, likes: l };
+    const ok = (period === "all" || d <= +period) &&
+      Object.keys(min).every((k) => min[k] == null || (val[k] != null && val[k] >= min[k]));
+    t.dataset.out = ok ? "" : "1";
+    if (ok) kept++;
+  });
+  const nFilters = Object.values(min).filter((x) => x != null).length;
+  const on = period !== "all" || nFilters > 0;
+  $("#per").classList.toggle("ps-on", period !== "all");
+  $("#count").hidden = !on;
+  $("#count").textContent = `${kept} de ${T.length}`;
+  $("#more").hidden = !on;
+  // chips (variant B)
+  $("#chips").innerHTML = Object.keys(min).filter((k) => min[k] != null)
+    .map((k) => `<button type="button" class="ps-chip" data-k="${k}" title="Tirar este filtro">≥ ${fmt(min[k])} ${METRICS[k].short} <span class="x">✕</span></button>`).join("");
+  document.querySelectorAll("#chips .ps-chip").forEach((b) => b.onclick = () => { min[b.dataset.k] = null; syncPop(); apply(); });
+  // preset selects (variant A)
+  document.querySelectorAll(".ps-presel").forEach((s) => { s.value = min[s.dataset.m] == null ? "" : String(min[s.dataset.m]); s.classList.toggle("ps-act", min[s.dataset.m] != null); });
+  // minimized badges
+  $("#bPer").hidden = period === "all";
+  $("#bPer").textContent = period === "365" ? "1a" : `${period}d`;
+  $("#bFlt").hidden = !nFilters;
+  $("#bFlt").textContent = `${nFilters} filtro${nFilters > 1 ? "s" : ""}`;
+  $("#sw-psort").dataset.min = minimized ? "1" : "";
+}
+
+function syncPop() {
+  document.querySelectorAll(".ps-row").forEach((row) => {
+    const k = row.dataset.m;
+    const inp = row.querySelector("input");
+    if (document.activeElement !== inp) inp.value = min[k] == null ? "" : fmt(min[k]);
+    row.querySelectorAll(".ps-presets button").forEach((b) => b.setAttribute("aria-pressed", String(min[k] === +b.dataset.v)));
+  });
+}
+
+document.querySelectorAll(".ps-row").forEach((row) => {
+  const k = row.dataset.m;
+  row.querySelector("input").addEventListener("input", (e) => { min[k] = e.target.value.trim() ? parseCount(e.target.value) : null; syncPop(); apply(); });
+  row.querySelectorAll(".ps-presets button").forEach((b) => b.addEventListener("click", () => {
+    min[k] = min[k] === +b.dataset.v ? null : +b.dataset.v; syncPop(); apply();
+  }));
+});
+document.querySelectorAll(".ps-presel").forEach((s) => s.addEventListener("change", () => { min[s.dataset.m] = s.value ? +s.value : null; apply(); }));
+$("#add").onclick = () => { const p = $("#pop"); p.hidden = !p.hidden; $("#add").classList.toggle("ps-open", !p.hidden); syncPop(); };
+$("#done").onclick = () => { $("#pop").hidden = true; $("#add").classList.remove("ps-open"); };
+$("#clear").onclick = () => { min = { views: null, comments: null, likes: null }; syncPop(); apply(); };
+$("#per").onchange = (e) => { period = e.target.value; apply(); };
+document.querySelector('[data-ps="min"]').onclick = () => { minimized = true; $("#pop").hidden = true; apply(); };
+document.querySelector('[data-ps="expand"]').onclick = () => { minimized = false; apply(); };
+document.querySelectorAll('input[name="variant"]').forEach((r) => r.addEventListener("change", (e) => {
+  variant = e.target.value;
+  $("#vB").style.display = variant === "B" ? "contents" : "none";
+  $("#vA").style.display = variant === "A" ? "contents" : "none";
+  $("#pop").hidden = true;
+}));
+
+const q = new URLSearchParams(location.search);
+if (q.get("variant")) document.querySelector(`input[name="variant"][value="${q.get("variant")}"]`).click();
+if (q.get("period")) { period = q.get("period"); $("#per").value = period; }
+if (q.get("views")) min.views = +q.get("views");
+if (q.get("comments")) min.comments = +q.get("comments");
+if (q.get("min")) minimized = true;
+render();
+if (q.get("pop")) $("#add").click();
+</script>
+</body>
+</html>

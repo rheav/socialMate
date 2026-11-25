@@ -214,8 +214,9 @@ describe("makePageSorter — period", () => {
     await flush();
     ps.applyNow();
     expect(hiddenKeys()).toEqual(["p1", "o1", "o2"]);
-    expect(bar("count").textContent).toBe("2 posts · fim do período ✓");
-    expect(bar("more").style.display).toBe("none");
+    expect(bar("count").textContent).toBe("2 posts · fim do período");
+    expect(bar("ok").hidden).toBe(false);
+    expect(bar("more").hidden).toBe(true);
   });
 
   it("counts what is left and offers more on a mixed grid", async () => {
@@ -224,8 +225,8 @@ describe("makePageSorter — period", () => {
     await flush();
     ps.applyNow();
     expect(bar("count").textContent).toBe("2 de 4");
-    expect(bar("more").style.display).toBe("");
-    expect(bar("badge").textContent).toBe("7d");
+    expect(bar("more").hidden).toBe(false);
+    expect(bar("mper").textContent).toBe("7 dias");
   });
 
   it("the bar's period select writes the query back to storage", async () => {
@@ -275,6 +276,83 @@ describe("makePageSorter — period", () => {
     ps.applyNow();
     expect(document.getElementById("sw-psort")).not.toBe(null);
     expect(bar("period")).toBe(null);
+    expect(bar("add")).toBe(null);
+    expect(bar("pop")).toBe(null);
     expect(document.querySelectorAll('[data-sw-hidden="1"]')).toHaveLength(0);
+  });
+
+  it("without quickFilters the one filter chip stands for all of them, and ✕ clears them", async () => {
+    const st = fakeStorage({ q: { filters: [{ field: "views", op: "gte", value: 20 }, { field: "likes", op: "gte", value: 1 }] } });
+    const ps = mount(st);
+    await flush();
+    ps.applyNow();
+    expect(bar("flt").hidden).toBe(false);
+    expect(bar("flt").textContent).toBe("2 filtros");
+    bar("flt-x").click();
+    expect(st.data.q.filters).toEqual([]);
+  });
+});
+
+describe("makePageSorter — the bar's minimums (chips + popover)", () => {
+  beforeEach(() => { document.body.innerHTML = ""; });
+  afterEach(() => { while (live.length) live.pop().destroy(); });
+  const QUICK = { quickFilters: ["views", "likes", "comments"] }; // comments is not in FIELDS: dropped
+  const chipTexts = () => [...bar("chips").querySelectorAll(".ps-chip")].map((c) => c.textContent);
+
+  it("a preset sets a minimum, shows it as a chip, and the chip's ✕ takes it away", async () => {
+    const st = fakeStorage({});
+    const ps = mountGrid(st, { a: 1, b: 2 }, QUICK);
+    await flush();
+    ps.applyNow();
+    expect(bar("pop").hidden).toBe(true);
+    bar("add").click();
+    expect(bar("pop").hidden).toBe(false);
+    expect(bar("pop").querySelectorAll(".ps-row")).toHaveLength(2);
+    bar("pop").querySelector('[data-q-set="views"][data-v="10000"]').click();
+    expect(st.data.q.filters).toEqual([{ field: "views", op: "gte", value: 10000, valueTo: null }]);
+    ps.applyNow();
+    expect(chipTexts()).toEqual(["≥ 10K views"]);
+    expect(bar("pop").querySelector('[data-q-set="views"][data-v="10000"]').getAttribute("aria-pressed")).toBe("true");
+    bar("chips").querySelector('[data-q-rm="views"]').click();
+    expect(st.data.q.filters).toEqual([]);
+  });
+
+  it("reads a typed minimum after a pause, the way people write counts", async () => {
+    const st = fakeStorage({});
+    const ps = mountGrid(st, { a: 1, b: 2 }, QUICK);
+    await flush();
+    ps.applyNow();
+    bar("add").click();
+    const input = bar("pop").querySelector('[data-q-in="likes"]');
+    input.value = "1,5 mil";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(st.data.q?.filters || []).toEqual([]); // not before the pause
+    await new Promise((r) => setTimeout(r, 400));
+    expect(st.data.q.filters).toEqual([{ field: "likes", op: "gte", value: 1500, valueTo: null }]);
+  });
+
+  it("keeps the panel's other filters on their own chip, untouched by the popover's Limpar", async () => {
+    const st = fakeStorage({ q: { filters: [{ field: "views", op: "gte", value: 1000 }, { field: "likes", op: "lte", value: 5 }] } });
+    const ps = mountGrid(st, { a: 1, b: 2 }, QUICK);
+    await flush();
+    ps.applyNow();
+    expect(chipTexts()).toEqual(["≥ 1K views"]);
+    expect(bar("flt").textContent).toBe("1 filtro");
+    bar("q-clear").click();
+    expect(st.data.q.filters).toEqual([{ field: "likes", op: "lte", value: 5, valueTo: null }]);
+  });
+
+  it("closes on a click outside and leaves no document listener behind", async () => {
+    const st = fakeStorage({});
+    const ps = mountGrid(st, { a: 1, b: 2 }, QUICK);
+    await flush();
+    ps.applyNow();
+    bar("add").click();
+    expect(bar("pop").hidden).toBe(false);
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(bar("pop").hidden).toBe(true);
+    bar("add").click();
+    bar("pop").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(bar("pop").hidden).toBe(true);
   });
 });

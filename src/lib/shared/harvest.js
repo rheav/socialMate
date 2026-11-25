@@ -13,6 +13,7 @@
 // worth asking, and sorting alone can't answer it.
 export const DATE_RANGES = [
   { value: "all", label: "Todo o período", days: null },
+  { value: "3d", label: "Últimos 3 dias", days: 3 },
   { value: "7d", label: "Últimos 7 dias", days: 7 },
   { value: "14d", label: "Últimos 14 dias", days: 14 },
   { value: "30d", label: "Últimos 30 dias", days: 30 },

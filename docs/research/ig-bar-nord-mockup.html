@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup — barra da grade do Instagram no visual Sala do Flow + metal do Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  /* Tokens: ~/Code/libs/nord-theme (visual.css 1.3.0, "Sala do Flow") + the Hub's metal
+     cards (socialmate-hub src/dashboard/shell.css, .mt). Inline because the bar lives in
+     a content script on instagram.com: no Tailwind, no shared stylesheet. */
+  :root {
+    --nv-sky: #8ecae6; --nv-good: #b2dba4; --nv-amber: #f2cf94; --nv-ink: #232833;
+    --nv-fg: #eceff4; --nv-soft: #c3cbda; --nv-muted: #aeb9cd; --nv-chip-fg: #d9e0ee;
+    --nv-ease: cubic-bezier(.22, 1, .36, 1);
+    --mt-edge: inset 0 1px 0 rgb(255 255 255 / .11), inset 0 -1px 0 rgb(0 0 0 / .32), 0 16px 34px -22px rgb(0 0 0 / .65);
+    --mt-sheen: linear-gradient(162deg, rgb(255 255 255 / .055), transparent 28%, transparent 74%, rgb(255 255 255 / .028));
+    --sw-font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c1014; color: #f5f5f5; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body.ig-light { background: #fff; color: #0c1014; }
+  body.ig-light .head p { color: #737373; }
+
+  /* ---- mockup controls (not part of the design) ---- */
+  .mk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+    padding: 10px 24px; background: #1b1f2a; border-bottom: 1px solid #2c3242; font-size: 12px; color: #aab3c5; }
+  .mk b { color: #fff; font-weight: 600; margin-right: 6px; }
+  .mk label { cursor: pointer; margin-right: 10px; }
+  .mk .note { margin-left: auto; opacity: .7; }
+
+  /* ---- stand-in Instagram page ---- */
+  .page { max-width: 1060px; margin: 0 auto; padding: 28px 24px 170px; }
+  .head { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+  .avatar { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, #6b4fd8, #c94f8a); }
+  .head h1 { margin: 0; font-size: 20px; }
+  .head p { margin: 4px 0 0; color: #a8a8a8; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .tile { position: relative; aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; }
+  .tile[data-out="1"] { display: none; }
+  .tile .st { position: absolute; left: 8px; bottom: 8px; display: grid; gap: 3px; padding: 6px 8px; border-radius: 9px;
+    background: rgb(10 12 18 / .62); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+    color: #eceff4; font: 600 11px/1.25 var(--sw-font); font-variant-numeric: tabular-nums; }
+  .tile .kind { position: absolute; right: 8px; top: 8px; padding: 2px 7px; border-radius: 999px; background: rgb(10 12 18 / .62);
+    color: #eceff4; font: 600 10.5px/1.5 var(--sw-font); }
+
+  /* ================= the bar: a dock of frosted glass with the Hub's metal ================= */
+  #sw-psort { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 7px 0 8px; border-radius: 999px;
+    background: var(--mt-sheen), color-mix(in oklab, #222936 88%, transparent);
+    backdrop-filter: blur(22px) saturate(1.7); -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), var(--mt-edge), 0 20px 50px rgb(0 0 0 / .35);
+    font: 500 12.5px/1 var(--sw-font); color: var(--nv-fg); white-space: nowrap; -webkit-font-smoothing: antialiased; }
+  #sw-psort svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #sw-psort button, #sw-psort select, #sw-psort input { font: inherit; color: inherit; }
+  #sw-psort button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; cursor: pointer;
+    transition: background-color .15s var(--nv-ease), box-shadow .15s var(--nv-ease), color .15s var(--nv-ease); }
+  .sw-g { display: inline-flex; align-items: center; gap: 7px; padding: 0 4px 0 6px; }
+  .sw-g > svg { color: var(--nv-muted); }
+  .sw-lbl { color: var(--nv-muted); font-size: 11.5px; font-weight: 500; }
+  .sw-sep { width: 1px; height: 20px; margin: 0 4px; background: rgb(255 255 255 / .09); }
+
+  /* select = glass pill with a caret, same as nv-round */
+  .sw-sel { appearance: none; height: 30px; padding: 0 28px 0 11px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgb(255 255 255 / .07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aeb9cd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center / 12px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); font-weight: 500;
+    transition: background-color .15s var(--nv-ease), box-shadow .15s var(--nv-ease); }
+  .sw-sel:hover { background-color: rgb(255 255 255 / .12); }
+  .sw-sel:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgb(142 202 230 / .7), 0 0 0 3px rgb(142 202 230 / .12); }
+  .sw-sel option { color: #111; }
+  /* the period is ON: the only "selected" accent on the bar (sky ring + tint) */
+  .sw-sel.is-on { background-color: color-mix(in oklab, var(--nv-sky) 14%, transparent); color: #d4ecf7;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--nv-sky) 55%, transparent); }
+
+  /* a filter = data chip: colour only as a dot (nv-chip + nv-dot), ✕ on its own hover */
+  .sw-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px; border-radius: 999px;
+    background: rgb(255 255 255 / .07); color: var(--nv-chip-fg); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sw-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--nv-c, var(--nv-amber)); box-shadow: 0 0 9px -1px var(--nv-c, var(--nv-amber)); }
+  .sw-chip .sw-x { width: 20px; height: 20px; border-radius: 50%; background: transparent; color: var(--nv-muted); }
+  .sw-chip .sw-x svg { width: 11px; height: 11px; }
+  .sw-chip .sw-x:hover { background: rgb(255 255 255 / .12); color: var(--nv-fg); }
+
+  .sw-ghost { height: 30px; padding: 0 10px 0 8px; border-radius: 999px; background: transparent; color: var(--nv-muted); }
+  .sw-ghost:hover, .sw-ghost.is-open { background: rgb(255 255 255 / .07); color: var(--nv-fg); }
+  .sw-count { padding: 0 6px; color: var(--nv-muted); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 5px; }
+  .sw-count b { color: var(--nv-fg); font-weight: 600; }
+  .sw-count.is-end { color: var(--nv-good); }
+  .sw-count.is-end b { color: var(--nv-good); }
+  .sw-round { height: 30px; padding: 0 12px 0 10px; border-radius: 999px; background: rgb(255 255 255 / .08); }
+  .sw-round:hover { background: rgb(255 255 255 / .14); }
+  .sw-round:disabled { opacity: .45; cursor: default; }
+  .sw-icon { width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / .07); color: var(--nv-soft); }
+  .sw-icon:hover { background: rgb(255 255 255 / .14); color: var(--nv-fg); }
+
+  /* minimized: the same dock, only the sort glyph and what is narrowing the grid */
+  #sw-psort[data-min="1"] { padding: 0 8px 0 7px; gap: 6px; }
+  #sw-psort[data-min="1"] .sw-full { display: none !important; }
+  #sw-psort:not([data-min="1"]) .sw-mini { display: none !important; }
+  .sw-mini-chip { height: 24px; padding: 0 9px 0 8px; font-size: 11px; }
+
+  /* ---- the popover: a menu of glass + metal (nv-menu), opens .96 → 1 from the button ---- */
+  .sw-pop { position: absolute; bottom: calc(100% + 12px); right: 70px; width: 384px; padding: 14px 14px 12px; border-radius: 16px;
+    /* denser than the Hub's cards (80%): it floats over busy thumbnails, and text must win */
+    background: var(--mt-sheen), color-mix(in oklab, #262d3b 95%, transparent);
+    backdrop-filter: blur(28px) saturate(1.7); -webkit-backdrop-filter: blur(28px) saturate(1.7);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 0 rgb(255 255 255 / .12), 0 30px 70px -30px #000;
+    white-space: normal; transform-origin: 75% 100%; animation: sw-pop-in .18s var(--nv-ease); }
+  @keyframes sw-pop-in { from { opacity: 0; transform: scale(.96); } }
+  .sw-pop-label { display: block; margin: 2px 2px 12px; color: var(--nv-muted); font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+  .sw-row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 8px 10px; padding: 10px 2px; }
+  .sw-row + .sw-row { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
+  .sw-name { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--nv-fg); }
+  .sw-name svg { color: var(--nv-muted); }
+  .sw-field { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border-radius: 10px;
+    background: rgb(255 255 255 / .025); box-shadow: inset 0 0 0 1px rgb(217 224 238 / .17); transition: box-shadow .15s var(--nv-ease); }
+  .sw-field:hover { box-shadow: inset 0 0 0 1px rgb(217 224 238 / .26); }
+  .sw-field:focus-within { box-shadow: inset 0 0 0 1px rgb(142 202 230 / .7), 0 0 0 3px rgb(142 202 230 / .12); }
+  .sw-field span { color: var(--nv-muted); font-size: 12px; }
+  .sw-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sw-field input::placeholder { color: rgb(174 185 205 / .55); font-weight: 500; }
+  .sw-presets { grid-column: 2; display: flex; gap: 5px; }
+  .sw-presets button { height: 24px; padding: 0 9px; border-radius: 999px; background: rgb(255 255 255 / .07); color: var(--nv-chip-fg);
+    font-size: 11.5px !important; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sw-presets button:hover { background: rgb(255 255 255 / .12); }
+  .sw-presets button[aria-pressed="true"] { background: color-mix(in oklab, var(--nv-sky) 14%, transparent); color: var(--nv-sky);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--nv-sky) 55%, transparent); }
+  .sw-hint { margin: 8px 2px 12px; color: var(--nv-muted); font-size: 11.5px; line-height: 1.45; }
+  .sw-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
+  .sw-quiet { height: 30px; padding: 0 10px; border-radius: 999px; background: transparent; color: var(--nv-muted); }
+  .sw-quiet:hover { background: rgb(255 255 255 / .07); color: var(--nv-fg); }
+  .sw-primary { height: 32px; padding: 0 16px; border-radius: 999px; background: var(--nv-sky); color: var(--nv-ink) !important; font-weight: 600; }
+  .sw-primary:hover { box-shadow: 0 0 24px -4px var(--nv-sky); }
+
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .sw-pop { animation: none; }
+    #sw-psort button, .sw-sel, .sw-field { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mk">
+  <span><b>Superfície</b>
+    <label><input type="radio" name="surf" value="search" checked> Busca (misturada)</label>
+    <label><input type="radio" name="surf" value="profile"> Perfil (mais novo primeiro)</label></span>
+  <span><b>Instagram</b>
+    <label><input type="radio" name="theme" value="dark" checked> escuro</label>
+    <label><input type="radio" name="theme" value="light"> claro</label></span>
+  <span class="note">Mockup · dados fictícios · tema: nord-theme "Sala do Flow" + metal dos relatórios do Hub</span>
+</div>
+
+<div class="page">
+  <div class="head">
+    <div class="avatar"></div>
+    <div><h1 id="title">Resultados para “tarot”</h1><p id="sub">busca por palavra-chave · ordem de relevância</p></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div id="sw-psort">
+  <!-- minimized -->
+  <button type="button" class="sw-icon sw-mini" id="expand" title="Ordenar e filtrar a grade"><svg viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></button>
+  <span class="sw-chip sw-mini sw-mini-chip" id="mPer" style="--nv-c: var(--nv-sky)"><i class="sw-dot"></i><span></span></span>
+  <span class="sw-chip sw-mini sw-mini-chip" id="mFlt"><i class="sw-dot"></i><span></span></span>
+
+  <!-- full -->
+  <span class="sw-g sw-full"><svg viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+    <select class="sw-sel" title="Ordenar a grade por"><option>Padrão do site</option><option>Visualizações</option><option>Velocidade (views/dia)</option><option>Comentários</option><option>TE %</option><option>Data</option></select></span>
+  <span class="sw-sep sw-full"></span>
+  <span class="sw-g sw-full"><svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+    <select class="sw-sel" id="per" title="Esconder os posts mais antigos que isto">
+      <option value="all">Todo o período</option>
+      <option value="3">Últimos 3 dias</option>
+      <option value="7">Últimos 7 dias</option>
+      <option value="14">Últimos 14 dias</option>
+      <option value="30">Últimos 30 dias</option>
+      <option value="90">Últimos 90 dias</option>
+      <option value="180">Últimos 180 dias</option>
+      <option value="365">Último ano</option>
+    </select></span>
+  <span class="sw-sep sw-full"></span>
+  <span class="sw-full" id="chips" style="display:contents"></span>
+  <button type="button" class="sw-ghost sw-full" id="add" title="Mostrar só posts com um mínimo de views, comentários ou curtidas">
+    <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>Filtro</button>
+  <span class="sw-sep sw-full" id="sep2"></span>
+  <span class="sw-count sw-full" id="count"></span>
+  <button type="button" class="sw-round sw-full" id="more" title="Pedir mais uma página ao Instagram">
+    <svg viewBox="0 0 24 24"><path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>Carregar mais</button>
+  <button type="button" class="sw-icon sw-full" id="min" title="Recolher"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+
+  <div class="sw-pop" id="pop" hidden>
+    <span class="sw-pop-label">Mostrar só posts com, no mínimo</span>
+    <div class="sw-row" data-m="views">
+      <span class="sw-name"><svg viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Views</span>
+      <label class="sw-field"><span>≥</span><input placeholder="ex.: 10k" inputmode="decimal"></label>
+      <span class="sw-presets"><button data-v="1000">1K</button><button data-v="10000">10K</button><button data-v="100000">100K</button><button data-v="1000000">1M</button></span>
+    </div>
+    <div class="sw-row" data-m="comments">
+      <span class="sw-name"><svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Comentários</span>
+      <label class="sw-field"><span>≥</span><input placeholder="ex.: 100" inputmode="decimal"></label>
+      <span class="sw-presets"><button data-v="10">10</button><button data-v="100">100</button><button data-v="500">500</button><button data-v="1000">1K</button></span>
+    </div>
+    <div class="sw-row" data-m="likes">
+      <span class="sw-name"><svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>Curtidas</span>
+      <label class="sw-field"><span>≥</span><input placeholder="ex.: 1 mil" inputmode="decimal"></label>
+      <span class="sw-presets"><button data-v="100">100</button><button data-v="1000">1K</button><button data-v="10000">10K</button><button data-v="100000">100K</button></span>
+    </div>
+    <p class="sw-hint">Aceita “10k”, “10 mil”, “1,5M”. Vale tudo junto. Fotos e carrosséis não têm views: um mínimo de views esconde eles.</p>
+    <div class="sw-foot"><button type="button" class="sw-quiet" id="clear">Limpar</button><button type="button" class="sw-primary" id="done">Pronto</button></div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const SHORT = { views: "views", comments: "coment.", likes: "curt." };
+const fmt = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(n)).replace(".", ",");
+// Stand-in for counts.js parseCount ("10k", "10 mil", "1,5M", "10.000").
+function parseCount(t) {
+  const m = String(t).trim().toLowerCase().match(/^([\d.,]+)\s*(k|mil|m|mi)?$/);
+  if (!m) return null;
+  const unit = { k: 1e3, mil: 1e3, m: 1e6, mi: 1e6 }[m[2]] || 1;
+  const num = unit > 1 ? parseFloat(m[1].replace(",", ".")) : parseInt(m[1].replace(/[.,]/g, ""), 10);
+  return Number.isFinite(num) ? Math.round(num * unit) : null;
+}
+// [age days, views (null = photo/carousel), comments, likes]
+const DATA = [
+  [1.0, 261400, 115, 7300], [4.2, 150000, 8300, 14500], [21, 1400, 128, 153], [6.7, 140700, 344, 4300],
+  [2.1, null, 14, 1600], [1.2, 10300, 396, 907], [2.8, 1500000, 19500, 72800], [207, 32000, 41, 800],
+  [279, 980000, 2100, 31000], [0.6, 8200, 12, 140], [47, 12000, 90, 600], [254, null, 3, 90],
+  [5.0, 3000000, 520, 1200], [6.0, 23100, 77, 410], [194, 6100, 8, 120], [2.5, 640, 2, 30],
+  [1.7, 51000, 230, 2100], [32, 7000, 19, 300], [3.4, null, 61, 2200], [76, 44000, 300, 2500],
+  [8.5, 90000, 410, 5100], [0.3, 2100, 31, 77], [129, 18000, 44, 700], [2.2, 12500, 9, 260],
+];
+const HUES = [262, 330, 200, 24, 150, 290, 12, 180];
+let surface = "search", period = "all", min = { views: null, comments: null, likes: null }, minimized = false;
+const rows = () => (surface === "profile" ? [...DATA].sort((a, b) => a[0] - b[0]) : DATA);
+
+function render() {
+  $("#grid").innerHTML = rows().map(([d, v, c, l], i) => {
+    const h = HUES[i % HUES.length];
+    const age = d < 1 ? `${Math.round(d * 24)} h` : `${Math.round(d)} d`;
+    return `<div class="tile" data-i="${i}" style="background:linear-gradient(160deg,hsl(${h} 45% 34%),hsl(${(h + 40) % 360} 50% 18%))">` +
+      (v == null ? `<span class="kind">foto</span>` : "") +
+      `<span class="st"><span>👁 ${v == null ? "—" : fmt(v)}</span><span>💬 ${fmt(c)} · ♡ ${fmt(l)}</span><span>há ${age}</span></span></div>`;
+  }).join("");
+  apply();
+}
+
+function apply() {
+  const data = rows();
+  let kept = 0, sawIn = false, ended = false;
+  document.querySelectorAll(".tile").forEach((t) => {
+    const [d, v, c, l] = data[+t.dataset.i];
+    const val = { views: v, comments: c, likes: l };
+    const inPeriod = period === "all" || d <= +period;
+    const ok = inPeriod && Object.keys(min).every((k) => min[k] == null || (val[k] != null && val[k] >= min[k]));
+    t.dataset.out = ok ? "" : "1";
+    if (ok) kept++;
+    if (inPeriod) sawIn = true; else if (sawIn) ended = true;
+  });
+  const active = Object.keys(min).filter((k) => min[k] != null);
+  const on = period !== "all" || active.length > 0;
+  const end = surface === "profile" && period !== "all" && ended;
+  $("#per").classList.toggle("is-on", period !== "all");
+  $("#chips").innerHTML = active.map((k) =>
+    `<span class="sw-chip" title="Filtro ativo: posts com pelo menos ${fmt(min[k])} ${SHORT[k]}"><i class="sw-dot"></i>≥ ${fmt(min[k])} ${SHORT[k]}` +
+    `<button type="button" class="sw-x" data-k="${k}" title="Tirar este filtro"><svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>`).join("");
+  document.querySelectorAll("#chips .sw-x").forEach((b) => b.onclick = () => { min[b.dataset.k] = null; syncPop(); apply(); });
+  $("#sep2").hidden = !on;
+  $("#count").hidden = !on;
+  $("#count").className = `sw-count sw-full${end ? " is-end" : ""}`;
+  $("#count").innerHTML = end
+    ? `<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><b>${kept}</b> posts · fim do período`
+    : `<b>${kept}</b> de ${data.length}`;
+  $("#more").hidden = !on || end;
+  const perOpt = $("#per").selectedOptions[0];
+  $("#mPer").hidden = period === "all";
+  $("#mPer span").textContent = period === "365" ? "1 ano" : `${period} dias`;
+  $("#mFlt").hidden = !active.length;
+  $("#mFlt span").textContent = `${active.length} filtro${active.length > 1 ? "s" : ""}`;
+  $("#sw-psort").dataset.min = minimized ? "1" : "";
+}
+
+function syncPop() {
+  document.querySelectorAll(".sw-row").forEach((row) => {
+    const k = row.dataset.m, inp = row.querySelector("input");
+    if (document.activeElement !== inp) inp.value = min[k] == null ? "" : fmt(min[k]);
+    row.querySelectorAll(".sw-presets button").forEach((b) => b.setAttribute("aria-pressed", String(min[k] === +b.dataset.v)));
+  });
+}
+document.querySelectorAll(".sw-row").forEach((row) => {
+  const k = row.dataset.m;
+  row.querySelector("input").addEventListener("input", (e) => { min[k] = e.target.value.trim() ? parseCount(e.target.value) : null; syncPop(); apply(); });
+  row.querySelectorAll(".sw-presets button").forEach((b) => b.addEventListener("click", () => { min[k] = min[k] === +b.dataset.v ? null : +b.dataset.v; syncPop(); apply(); }));
+});
+const togglePop = (open) => { $("#pop").hidden = !open; $("#add").classList.toggle("is-open", open); syncPop(); };
+$("#add").onclick = () => togglePop($("#pop").hidden);
+$("#done").onclick = () => togglePop(false);
+$("#clear").onclick = () => { min = { views: null, comments: null, likes: null }; syncPop(); apply(); };
+$("#per").onchange = (e) => { period = e.target.value; apply(); };
+$("#min").onclick = () => { minimized = true; togglePop(false); apply(); };
+$("#expand").onclick = () => { minimized = false; apply(); };
+document.querySelectorAll('input[name="surf"]').forEach((r) => r.addEventListener("change", (e) => {
+  surface = e.target.value;
+  $("#title").textContent = surface === "profile" ? "@perfil.exemplo" : "Resultados para “tarot”";
+  $("#sub").textContent = surface === "profile" ? "248 posts · posta ~2×/dia" : "busca por palavra-chave · ordem de relevância";
+  render();
+}));
+document.querySelectorAll('input[name="theme"]').forEach((r) => r.addEventListener("change", (e) => document.body.classList.toggle("ig-light", e.target.value === "light")));
+
+const q = new URLSearchParams(location.search);
+if (q.get("surface")) document.querySelector(`input[name="surf"][value="${q.get("surface")}"]`).click();
+if (q.get("theme")) document.querySelector(`input[name="theme"][value="${q.get("theme")}"]`).click();
+if (q.get("period")) { period = q.get("period"); $("#per").value = period; }
+if (q.get("views")) min.views = +q.get("views");
+if (q.get("comments")) min.comments = +q.get("comments");
+if (q.get("min")) minimized = true;
+render();
+if (q.get("pop")) togglePop(true);
+</script>
+</body>
+</html>
