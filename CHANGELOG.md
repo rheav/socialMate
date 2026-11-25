@@ -16,6 +16,14 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.45.4] — 2026-11-24
+
+### Fixed
+- **Instagram's "Baixar posts" downloads only the profile's own posts.** A profile page also loads the viewer's home feed (`PolarisFeedTimelineRootV2Query`), and those posts were stamped with the profile's surface, so other accounts' videos and carousels landed in `<handle>/posts`. The button now checks the author the way Spy's posts per day already did (`igOwnPost`, collabs included).
+- **A reel still without its video link is looked up right before its turn, one at a time**, as the approved mockup said. The Reels tab sends covers only, and a Spy batch tab (`#socialmate-spy`) never runs the per-media lookup, so a profile opened from the batch tab ended in "49 vídeos ainda sem link: espere uns segundos", and waiting never helped. The lookup keeps the 5-minute pause after a push-back.
+
+Checked live 2026-11-24 on *@truckersebb/reels/#socialmate-spy* (Chrome headless, copied cookies). 1.45.3 reproduced the report: 49 reels with no link, 4 feed posts from other accounts in the set, "4 de 53 baixados… 49 vídeos ainda sem link". 1.45.4: "Baixar 49 posts e reels", 49 lookups answered, 49 MP4s, all @truckersebb, in 81 s.
+
 ## [1.45.3] — 2026-11-21
 
 ### Fixed
