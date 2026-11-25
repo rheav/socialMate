@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.46.1",
+  version: "1.47.0",
   // @private
   version_name:
-    "1.46.1 — Instagram: período mais leve (sem painéis em posts escondidos, sem media/info fora do período)",
+    "1.47.0 — Instagram: Baixar capas / posts do perfil respeita o período da barra",
   // @end-private
   icons: ICONS,
   action: {

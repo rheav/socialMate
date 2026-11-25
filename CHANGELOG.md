@@ -16,6 +16,15 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.47.0] — 2026-11-25
+
+### Changed
+- **Instagram: "Baixar capas" e "Baixar posts e reels" do cabeçalho do perfil respeitam o período da barra da grade.** O que a grade mostra é o que baixa. A dica diz isso ("Baixar 9 posts e reels · últimos 7 dias"). Quando nada carregado cai no período, a dica diz "Nenhum post carregado no período: últimos 7 dias".
+  - Outro período é outro conjunto: um clique depois de trocar o período começa um download novo, e não um "tentar de novo" do conjunto anterior. Um download em andamento continua aparecendo (e parando no clique) mesmo se o período mudar no meio.
+  - A data de cada post sai da mesma regra da barra (`igPostedAt`: `taken_at`, senão o pk/shortcode), agora numa função só na bridge.
+
+Verificado ao vivo em 2026-11-25 em *@miriamlewistarot*. Em "Tudo": "Baixar 12 capas". Com 7 dias: "Baixar 9 capas · últimos 7 dias", e o clique baixou exatamente os 9 arquivos dos posts do período em `miriamlewistarot/capas/`.
+
 ## [1.46.1] — 2026-11-25
 
 ### Changed
