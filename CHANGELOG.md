@@ -16,6 +16,17 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.46.1] — 2026-11-25
+
+### Changed
+- **Instagram: o filtro de período pesa menos na página.** Medido na busca *tarot* com 7 dias e 3 cliques em "+ mais" (96 tiles), com a mesma sequência nas duas versões:
+  - **Posts escondidos não carregam mais o painel de métricas.** São ~80 nós por tile, contra 11 do próprio tile do Instagram. O painel montado antes de o tile ser escondido agora é removido e volta quando o tile reaparece (`onHiddenChange` do `pageSorter`, porque um atributo trocado não é mutação `childList`). Nós na página: 5964 → 2972. Nós de painel em tiles escondidos: 2825 → 0.
+  - **`media/info` só para posts dentro do período**: 68 → 11 requests nas mesmas 3 páginas. A bridge manda o período ao main world (`__fbwIgPeriod`). Um post fora dele vai para uma fila de adiados e só é pedido quando o período volta a incluí-lo **e** o tile dele aparece na tela. Voltar de "7 dias" para "Tudo" pede só o que está à vista, aos poucos (10 no topo, mais 10 depois de rolar), em vez de tudo de uma vez.
+  - Até a bridge dizer o período, o main world segura o lote (fallback de 5 s). Custo medido: 7 ms entre o payload da grade e o primeiro `media/info`, porque a bridge sobe antes do payload chegar.
+- `pkSeconds` (o id → hora) mora agora em `src/lib/shared/igCode.js`, que o main world também inclui. O `mintedAt` do main world, uma 3ª cópia da época do snowflake, virou um alias dele.
+
+Sem mudança: com a grade compactada, o virtualizador do Instagram continua mantendo montadas todas as fileiras carregadas até sair da página. Um evento `resize` não resolve (medido). São 11 nós por tile do Instagram.
+
 ## [1.46.0] — 2026-11-25
 
 ### Added
