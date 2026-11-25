@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.45.4",
+  version: "1.46.0",
   // @private
   version_name:
-    "1.45.4 — Baixar posts do Instagram: só os posts do perfil, e os reels sem link são buscados na hora",
+    "1.46.0 — Instagram: filtro de período na barra da grade (últimos 7, 30, 90 dias…)",
   // @end-private
   icons: ICONS,
   action: {

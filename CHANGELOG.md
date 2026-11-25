@@ -16,6 +16,22 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.46.0] — 2026-11-25
+
+### Added
+- **Instagram: Período na barra da grade.** Ao lado de "Ordenar", um select (Tudo, últimos 7, 14, 30, 90, 180 dias, 1 ano, 2 anos) esconde da grade os posts mais antigos. Testado ao vivo no perfil (posts e reels) e na busca por palavra-chave. Marcados, salvos, hashtag e local usam a mesma grade, mas ainda não foram testados ao vivo.
+  - A data vem do `taken_at` quando o payload traz e, se não, do próprio shortcode (code → pk → hora em que o id foi criado). A aba Reels não manda `taken_at`. Não depende de nenhuma request nem de esperar a captura.
+  - A grade fica compacta, sem buracos: as fileiras viram uma única grade CSS enquanto há posts escondidos. Só atributos e CSS mudam, e nenhum nó do Instagram é movido.
+  - Contador na barra: "7 de 48" na busca e, num perfil (mais novo primeiro), "9 posts · fim do período ✓" assim que passa do período, depois dos até 3 fixados.
+  - "+ mais" pede a próxima página ao Instagram (1 página por clique), porque uma grade compactada costuma ser curta demais para rolar.
+  - Recolhida, a barra mostra o período ativo (`⇅ 7d`).
+  - O período é parte do `sw_ig_query`: o select "Período" do painel e o da barra são o mesmo e ficam gravados.
+
+### Fixed
+- **A barra da grade não reescreve mais o próprio texto a cada passada.** Reescrever "↓" e "N filtros ✕" gerava mutações `childList` no `body`, que o observer da bridge transforma em outra passada. Agora só escreve quando o texto muda (teste: uma 2ª passada não produz nenhuma mutação).
+
+Verificado ao vivo em 2026-11-25 (Chrome headless, cookies copiados). Em *@miriamlewistarot*, com 7 dias: 3 de 12 escondidos, "9 posts · fim do período ✓", inclusive na aba Reels. O scroll trouxe 1 página e depois parou. Em *tarot* (busca): "3 de 24" → "+ mais" → 1 request → "7 de 48". Parado com o filtro ligado, em 8 s: 0 mutações na barra, 0 escritas na grade, 0 long tasks e 0 requests. Ligado com a página rolada a 3000 px, pula para o topo da grade. "Tudo" devolve a grade original. Custo conhecido: com a grade compactada, o virtualizador do Instagram mantém montadas todas as fileiras já carregadas até sair da página (mais DOM, nunca mais requests).
+
 ## [1.45.4] — 2026-11-24
 
 ### Fixed
