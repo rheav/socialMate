@@ -84,15 +84,17 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * What a button says. `s`: { state: "idle" | "empty" | "busy" | "done" | "partial",
- * posts, total, done, noLink, stopped }. `posts` is how many posts are loaded; `total`
+ * posts, total, done, noLink, stopped, period }. `posts` is how many posts are loaded; `total`
  * and `done` count files (a carousel is several). `site` "facebook" speaks of reels,
- * and `offTab` is a Facebook profile away from its Reels tab.
+ * and `offTab` is a Facebook profile away from its Reels tab. `period` ("últimos 7 dias")
+ * is the grid bar's window when one is on: the set holds only those posts.
  */
 export function igDlTip(kind, s, site = "instagram") {
   const covers = kind === "covers";
   const fb = site === "facebook";
   if (s.state === "empty") {
     if (s.offTab) return "Abra a aba Reels do perfil para baixar capas e reels";
+    if (s.period) return `Nenhum ${fb ? "reel" : "post"} carregado no período: ${s.period}`;
     return `Role a grade: nenhum ${fb ? "reel" : "post"} carregado ainda`;
   }
   if (s.state === "busy") return `Baixando ${s.done} de ${s.total}… clique para parar`;
@@ -105,9 +107,10 @@ export function igDlTip(kind, s, site = "instagram") {
     const wait = s.noLink ? ` ${plural(s.noLink, "vídeo ainda sem link", "vídeos ainda sem link")}: espere uns segundos.` : "";
     return `${s.done} de ${s.total} baixados. ${miss === 1 ? "1 não veio: clique para tentar só ele." : `${miss} não vieram: clique para tentar só eles.`}${wait}`;
   }
-  if (covers) return `Baixar ${plural(s.posts, "capa", "capas")}`;
-  if (fb) return `Baixar ${plural(s.posts, "reel", "reels")}`;
-  return `Baixar ${s.posts === 1 ? "1 post" : `${s.posts} posts e reels`}`;
+  const within = s.period ? ` · ${s.period}` : "";
+  if (covers) return `Baixar ${plural(s.posts, "capa", "capas")}${within}`;
+  if (fb) return `Baixar ${plural(s.posts, "reel", "reels")}${within}`;
+  return `Baixar ${s.posts === 1 ? "1 post" : `${s.posts} posts e reels`}${within}`;
 }
 
 /** Take the two buttons away (not a profile, the Hub button gone, a takeover). */
