@@ -16,6 +16,16 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.50.0] — 2026-12-01
+
+### Added
+- **Stories do Instagram: "Baixar imagem".** A rail do story ganhou um botão só para a foto parada (`image_versions2`, o maior tamanho que o Instagram manda), sem vídeo nem música. Num story com música, o "Baixar vídeo" continua baixando o MP4.
+
+### Changed
+- O antigo "Baixar este story" virou **"Baixar vídeo"** e só aparece em itens de vídeo, como o Transcrever. Ícones novos: imagem com seta (Lucide *image-down*, o mesmo das "capas" no cabeçalho do perfil) e o mesmo quadro com ▶ para o vídeo. "Baixar tudo" não mudou.
+
+Verificado ao vivo em 2026-12-01 (Chrome headless, cookies copiados) em `/stories/reginaosilva/`. Item de foto: a rail mostra Imagem e Tudo, e a imagem baixou em 1206×2144. Item de vídeo com música: a rail mostra Vídeo, Imagem, Tudo e Transcrever. A imagem baixou em 640×1136 (a capa que o Instagram manda) e o vídeo em 720×1280, 15 s, com áudio.
+
 ## [1.49.0] — 2026-11-25
 
 ### Added

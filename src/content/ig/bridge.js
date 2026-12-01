@@ -2903,6 +2903,10 @@ const OVERLAY_ICONS = {
   tower: '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/>',
   // The sound a reel rides, so a trend can be traced to its audio.
   audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  // The story rail's two downloads: lucide "image-down" (the still) and the same
+  // frame with a play triangle (the video), so the pair reads as one family.
+  imgdown: '<path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19 3 3v-5.5"/><path d="m17 22 3-3"/><circle cx="9" cy="9" r="2"/>',
+  viddown: '<path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9"/><path d="m8.5 7.5 6 4-6 4Z"/><path d="m14 19 3 3v-5.5"/><path d="m17 22 3-3"/>',
   // lucide "image-plus": a photo going somewhere else.
   imgplus: '<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><circle cx="9" cy="9" r="2"/>',
 };
@@ -5081,13 +5085,24 @@ function recordReachTier(rec) {
       b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); fn(b); });
       return b;
     };
-    wrap.appendChild(mk("dl", "Baixar este story", (b) => ovlRun(b, async () => {
+    // Vídeo and Imagem are separate: a photo story with music plays as a video, and
+    // often the still (image_versions2, full size) is what is wanted, not the MP4.
+    const vidBtn = mk("viddown", "Baixar vídeo", (b) => ovlRun(b, async () => {
       const cur = currentStory();
-      if (cur && cur.item) return dlStoryItem(cur.item);
+      if (!cur || !cur.item) throw new Error("story não identificado");
+      return dlStoryItem(cur.item);
+    }));
+    vidBtn.dataset.sw = "vid"; // video items only, toggled with tx in maintainStoryDl
+    wrap.appendChild(vidBtn);
+    wrap.appendChild(mk("imgdown", "Baixar imagem", (b) => ovlRun(b, async () => {
+      const cur = currentStory();
+      const url = cur && cur.item && (cur.item.image || cur.item.thumb);
+      if (url)
+        return dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: "image", url, filename: storyName(cur.item, extFromUrl(url, "image")) });
       const media = activeStoryMedia(); // fallback: photo story with a real src
       if (media && media.tagName === "IMG" && /^https/.test(media.src))
         return dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: "image", url: media.src, filename: `ig-story-${Date.now()}.jpg` });
-      throw new Error("nenhuma mídia de story encontrada");
+      throw new Error("nenhuma imagem de story encontrada");
     })));
     wrap.appendChild(mk("layers", "Baixar tudo deste story", (b) => ovlRun(b, async () => {
       const cur = currentStory();
@@ -5121,13 +5136,10 @@ function recordReachTier(rec) {
     const r = media.getBoundingClientRect();
     wrap.style.top = Math.max(8, r.top + 56) + "px";
     wrap.style.left = Math.round(r.right - 46) + "px";
-    // Transcribe only makes sense for a video item — hide it on photos.
-    const txBtn = wrap.querySelector('[data-sw="tx"]');
-    if (txBtn) {
-      const cur = currentStory();
-      const isVideo = cur && cur.item && (cur.item.media_type === "video" || !!cur.item.video);
-      txBtn.style.display = isVideo ? "" : "none";
-    }
+    // Transcribe and "Baixar vídeo" only make sense for a video item — hide them on photos.
+    const cur = currentStory();
+    const isVideo = cur && cur.item && (cur.item.media_type === "video" || !!cur.item.video);
+    for (const b of wrap.querySelectorAll('[data-sw="tx"], [data-sw="vid"]')) b.style.display = isVideo ? "" : "none";
     // This tick is also the badge's repaint loop — the stack is rebuilt whenever
     // the viewer closes and reopens, so a fresh button needs its BR/EN back.
     updateTxBadges();

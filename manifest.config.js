@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.49.0",
+  version: "1.50.0",
   // @private
   version_name:
-    "1.49.0 — Barra da grade no visual Sala do Flow + filtros de mínimo (views, comentários, curtidas) e últimos 3 dias",
+    "1.50.0 — Stories do Instagram: botão Baixar imagem (só a foto, sem vídeo nem música)",
   // @end-private
   icons: ICONS,
   action: {
