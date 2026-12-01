@@ -5026,6 +5026,31 @@ function recordReachTier(rec) {
     }).catch(() => {});
     return true;
   }
+  // A video story's still at the MP4's own size (720×1280 measured 2026-12-01; the
+  // cover IG sends is 640 wide). The frame is the one on screen, so pausing picks it.
+  async function storyVideoFrame(item) {
+    const shown = activeStoryMedia();
+    const t = shown && shown.tagName === "VIDEO" ? shown.currentTime : 0;
+    const res = await fetch(item.video);
+    if (!res.ok) throw new Error("vídeo " + res.status);
+    const src = URL.createObjectURL(await res.blob());
+    try {
+      const v = document.createElement("video");
+      v.muted = true;
+      v.preload = "auto";
+      v.src = src;
+      await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error("vídeo não abriu")); });
+      v.currentTime = Math.min(t, Math.max(0, v.duration - 0.1));
+      await new Promise((ok) => { v.onseeked = ok; });
+      const cv = document.createElement("canvas");
+      cv.width = v.videoWidth;
+      cv.height = v.videoHeight;
+      cv.getContext("2d").drawImage(v, 0, 0);
+      return cv.toDataURL("image/jpeg", 0.95);
+    } finally {
+      URL.revokeObjectURL(src);
+    }
+  }
   // Most-centered large media in the viewer.
   function activeStoryMedia() {
     let media = null, best = -1;
@@ -5096,9 +5121,14 @@ function recordReachTier(rec) {
     wrap.appendChild(vidBtn);
     wrap.appendChild(mk("imgdown", "Baixar imagem", (b) => ovlRun(b, async () => {
       const cur = currentStory();
-      const url = cur && cur.item && (cur.item.image || cur.item.thumb);
+      const it = cur && cur.item;
+      if (it && it.video) {
+        const frame = await storyVideoFrame(it).catch((e) => console.warn("[fbw] story frame failed, using the cover", e));
+        if (frame) return dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: "image", url: frame, filename: storyName(it, "jpg") });
+      }
+      const url = it && (it.image || it.thumb);
       if (url)
-        return dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: "image", url, filename: storyName(cur.item, extFromUrl(url, "image")) });
+        return dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: "image", url, filename: storyName(it, extFromUrl(url, "image")) });
       const media = activeStoryMedia(); // fallback: photo story with a real src
       if (media && media.tagName === "IMG" && /^https/.test(media.src))
         return dlMedia({ type: "FBW_DL_MEDIA", platform: "instagram", kind: "image", url: media.src, filename: `ig-story-${Date.now()}.jpg` });

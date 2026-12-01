@@ -16,6 +16,13 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.50.1] — 2026-12-01
+
+### Changed
+- **Stories do Instagram: "Baixar imagem" num story de vídeo sai em 720p.** Antes vinha a capa que o Instagram manda (640×1136). Agora o botão baixa o MP4 do item, vai ao quadro que está na tela (pause onde quiser) e salva esse quadro em JPG no tamanho do vídeo. Se o vídeo falhar, cai para a capa de antes. Story de foto não mudou (continua o tamanho cheio).
+
+Verificado ao vivo em 2026-12-01 (Chrome headless, cookies copiados) no story com música de `/stories/reginaosilva/`: pausado em 1,77 s, a imagem baixou em 720×1280 (era 640×1136), nítida e sem o ▶ do player.
+
 ## [1.50.0] — 2026-12-01
 
 ### Added
