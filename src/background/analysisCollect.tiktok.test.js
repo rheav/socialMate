@@ -80,6 +80,15 @@ describe("preparing a TikTok video", () => {
     expect(paused.log.read).toEqual([]);
   });
 
+  it("files the video as missing and says why when its window stayed hidden (socialMate 1.51)", async () => {
+    const hidden = harness({ record: "hidden" });
+    const progress = [];
+    expect(await hidden.api.preparePost(task(), { progress: (...a) => progress.push(a) })).toMatchObject({ ok: true });
+    expect(progress[0]).toEqual(["collect_page_missing", "a janela do TikTok ficou escondida"]);
+    expect(hidden.log.evidence[0]).toMatchObject({ video: { state: "missing" } });
+    expect(hidden.log.evidence[0].caption).toBeUndefined();
+  });
+
   it("refuses a job that is not a TikTok video page", async () => {
     const { api } = harness({ record });
     expect(await api.preparePost(task({ sourceUrl: "https://evil.example/video/1" }))).toEqual({ ok: false, code: "bad_job" });

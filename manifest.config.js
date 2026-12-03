@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.50.1",
+  version: "1.51.0",
   // @private
   version_name:
-    "1.50.1 — Stories do Instagram: Baixar imagem em 720p nos stories de vídeo (quadro do próprio vídeo)",
+    "1.51.0 — TikTok: a janelinha escondida não perde mais a leitura (espera o navegador voltar à tela)",
   // @end-private
   icons: ICONS,
   action: {

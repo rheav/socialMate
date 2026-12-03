@@ -55,7 +55,7 @@ const idle = (nextAt = 0) => ({ taskId: null, tabId: null, code: null, startedAt
  * @param {{ blocked(): Promise<string|null>, busy(): Promise<boolean>, pause(code): Promise<void>, serialize(work): Promise }} deps.instagram
  *   the Spy's shared Instagram state (see background/spy.js)
  * @param {(req) => Promise<{status,text?,chunks?,language?,source?}|null>} [deps.transcribe]  the extension's Whisper job (private build)
- * @param {{ blocked(): Promise<string|null>, readItem(url, id): Promise<object|null>, prepareMedia(url): Promise }} [deps.tiktok]
+ * @param {{ blocked(): Promise<string|null>, readItem(url, id): Promise<object|"hidden"|null>, prepareMedia(url): Promise }} [deps.tiktok]
  *   TikTok (private build, socialMate 1.31): its pause, one video's record read from its page, its CDN's Referer
  */
 export function createAnalysisCollect({
@@ -394,9 +394,10 @@ export function createAnalysisCollect({
       }
       if (job.cancelled) return { ok: false, code: "cancelled" };
       live({ phase: "opening" });
-      const rec = await tiktok.readItem(p.sourceUrl, id);
+      const read = await tiktok.readItem(p.sourceUrl, id);
+      const rec = read === "hidden" ? null : read;
       if (job.cancelled) return { ok: false, code: "cancelled" };
-      progress(rec ? "collect_page_read" : "collect_page_missing");
+      progress(rec ? "collect_page_read" : "collect_page_missing", read === "hidden" ? "a janela do TikTok ficou escondida" : undefined);
 
       let video = { state: "missing", assetId: null, width: null, height: null };
       if (p.reuseAssetId) video = { state: "available", assetId: p.reuseAssetId, width: null, height: null };

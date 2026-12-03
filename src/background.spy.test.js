@@ -5,6 +5,7 @@ const alarms = {};
 let messageListener = null;
 let tabsUpdatedListener = null;
 let igResponseListener = null;
+let focusListener = null;
 const responseListeners = [];
 const tabListeners = [];
 
@@ -49,6 +50,10 @@ function chromeStub() {
 
   stub.runtime.onMessage.addListener = (fn) => {
     messageListener = fn;
+  };
+
+  stub.windows.onFocusChanged.addListener = (fn) => {
+    focusListener = fn;
   };
 
   stub.tabs.onUpdated.addListener = (fn) => {
@@ -1513,6 +1518,72 @@ describe("TikTok grid (socialMate 1.29)", () => {
     expect(await work).toMatchObject({ ok: true, snapshot: { followers: 150858 } });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(opened).toHaveLength(1);
+  });
+
+  it("a grid whose window went hidden waits for the browser instead of failing, and is read when a browser window gets the focus (socialMate 1.51)", async () => {
+    const page = `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { "webapp.user-detail": {
+      statusCode: 0, userInfo: { user: { id: "7145819764362101765", uniqueId: "happymindmentor" }, statsV2: { followerCount: "150858" } } } } })}</script>`;
+    const fetchImpl = async () => ({ ok: true, status: 200, url: "https://www.tiktok.com/@happymindmentor", text: async () => page });
+    const opened = [];
+    chrome.windows.create = async (opts) => { opened.push(opts); return { id: 5 + opened.length, tabs: [{ id: 76 + opened.length }] }; };
+    chrome.windows.remove = async () => {};
+    let vis = "hidden";
+    chrome.scripting.executeScript = async () => [{ result: vis }];
+    const work = measureTtProfile(data.fbw_spy.profiles["tiktok:happymindmentor"], "daily", fetchImpl);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(46_000);
+    expect(await work).toMatchObject({ ok: true, snapshot: { followers: 150858 } });
+    expect(data.fbw_spy_state.ttGridWait).toEqual({ "tiktok:happymindmentor": { n: 1, at: expect.any(Number) } });
+    expect(Object.values(data.fbw_spy_queue.readings || {}).filter((x) => x.kind === "reels")).toEqual([]);
+    expect((data.fbw_spy_activity || []).map((e) => e.text).at(-1))
+      .toBe("Vídeos de @happymindmentor: a janela ficou escondida; leio quando você voltar ao navegador");
+
+    // The owner comes back to the browser a few minutes later: the grid is read in a window that stays on screen.
+    vis = "visible";
+    await vi.advanceTimersByTimeAsync(120_000);
+    focusListener(1);
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    expect(await sendMessage({ type: "FBW_SPY_TT_POSTS", key: "happymindmentor", records: [rec("7703287306530098455")] },
+      { ...sender, tab: { id: 78 } })).toEqual({ ok: true, posts: 1 });
+    await vi.waitFor(() => expect(data.fbw_spy_state.ttGridWait).toEqual({}));
+    expect((data.fbw_spy_activity || []).map((e) => e.text).at(-1)).toBe("Vídeos de @happymindmentor: 1 lido · passada diária");
+  });
+
+  it("a grid hidden 4 times is reported unread; our own window's focus and a second focus open nothing more (socialMate 1.51)", async () => {
+    data.fbw_spy_state = { ttGridWait: { "tiktok:happymindmentor": { n: 3, at: now - 120_000 } } };
+    const opened = [];
+    chrome.windows.create = async (opts) => { opened.push(opts); return { id: 9, tabs: [{ id: 90 }] }; };
+    chrome.windows.remove = async () => {};
+    chrome.scripting.executeScript = async () => [{ result: "hidden" }];
+    focusListener(9); // our own window: ignored
+    focusListener(1);
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    focusListener(1); // a second focus while it runs: no second window
+    await vi.advanceTimersByTimeAsync(46_000);
+    await vi.waitFor(() => expect(data.fbw_spy_state.ttGridWait).toEqual({}));
+    expect(opened).toHaveLength(1);
+    expect(Object.values(data.fbw_spy_queue.readings).filter((x) => x.kind === "reels"))
+      .toEqual([expect.objectContaining({ profileId: "tiktok:happymindmentor", ok: false, error: "no_reels" })]);
+    expect((data.fbw_spy_activity || []).map((e) => e.text).at(-1))
+      .toBe("Vídeos de @happymindmentor: a janela ficou escondida 4 vezes; tento na próxima passada");
+  });
+
+  it("the stories and video windows say \"hidden\" when they stayed hidden; the video one holds 2 min for the browser (socialMate 1.51)", async () => {
+    const { readTtItem, readTtStoriesWindow } = await import("./background/spy.js");
+    chrome.windows.create = async () => ({ id: 5, tabs: [{ id: 77 }] });
+    chrome.windows.remove = async () => {};
+    chrome.scripting.executeScript = async () => [{ result: "hidden" }];
+    const asked = vi.fn(async () => ({ record: null }));
+    chrome.tabs.sendMessage = asked;
+    const item = readTtItem("https://www.tiktok.com/@happymindmentor/video/7702419881362230550", "7702419881362230550");
+    await vi.advanceTimersByTimeAsync(121_000);
+    expect(await item).toBe("hidden");
+    expect(asked.mock.calls.length).toBeGreaterThan(100); // not 25: it waited for the browser
+    const stories = readTtStoriesWindow(data.fbw_spy.profiles["tiktok:happymindmentor"]);
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(await stories).toBe("hidden");
   });
 
   it("the Hub's Ler agora (relay spy.measure) reads the profile and answers with the outcome (socialMate 1.39)", async () => {

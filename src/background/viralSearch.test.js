@@ -33,12 +33,12 @@ describe("searchRows", () => {
 });
 
 describe("createViralSearch", () => {
-  function setup({ blocked = false, lists = [], url = "https://www.tiktok.com/search/video?q=tarot" } = {}) {
+  function setup({ blocked = false, lists = [], url = "https://www.tiktok.com/search/video?q=tarot", watch } = {}) {
     let t = 0;
     const sent = [];
     const tabs = { get: vi.fn(async () => ({ url })), sendMessage: vi.fn(async (_id, m) => { sent.push(m.type); if (m.type.endsWith("_SCROLL")) return { ok: true }; return lists.length ? { records: lists.shift() } : { records: [] }; }) };
     const windows = { create: vi.fn(async () => ({ id: 7, tabs: [{ id: 70 }] })), remove: vi.fn(async () => {}) };
-    const search = createViralSearch({ windows, tabs, isBlocked: async () => blocked, sleep: async (ms) => { t += ms; }, now: () => t });
+    const search = createViralSearch({ windows, tabs, isBlocked: async () => blocked, ...(watch ? { watchVisibility: watch } : {}), sleep: async (ms) => { t += ms; }, now: () => t });
     const reply = { progress: vi.fn(), result: vi.fn() };
     return { search, reply, windows, sent };
   }
@@ -66,6 +66,21 @@ describe("createViralSearch", () => {
     await s.search.run({ platform: "instagram", q: "tarot" }, s.reply);
     expect(s.reply.result).toHaveBeenCalledWith(false, { error: "login_required" });
     expect(s.windows.remove).toHaveBeenCalledWith(7);
+  });
+  it("while its window is hidden the search waits instead of ending, and says so when it found nothing (socialMate 1.51)", async () => {
+    let hidden = true;
+    const stop = vi.fn();
+    const watch = vi.fn(() => ({ stop, sawHidden: () => true, hiddenNow: () => hidden }));
+    const s = setup({ watch, lists: Array.from({ length: 12 }, () => []) });
+    await s.search.run({ platform: "tiktok", q: "tarot" }, s.reply);
+    expect(watch).toHaveBeenCalledWith(70);
+    expect(s.reply.progress).toHaveBeenCalledTimes(27); // held to the 80 s deadline, not 10 polls
+    expect(s.reply.result).toHaveBeenCalledWith(false, { error: "hidden" });
+    expect(stop).toHaveBeenCalled();
+    hidden = false;
+    const t = setup({ watch, lists: [[ttVideo("1")]] });
+    await t.search.run({ platform: "tiktok", q: "tarot amor" }, t.reply);
+    expect(t.reply.result.mock.calls[0][0]).toBe(true); // a hidden moment that still found videos answers them
   });
   it("stops at the limit", async () => {
     const s = setup({ lists: [[ttVideo("1"), ttVideo("2"), ttVideo("3")]] });

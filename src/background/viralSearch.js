@@ -82,7 +82,13 @@ export function searchRows(platform, records, q, limit = SEARCH_LIMIT) {
  * `run(msg, reply)` is the relay's `search.run` handler: `{ platform, q, limit }`.
  * `isBlocked(platform)` is the Spy's pause after a 429 or a login wall.
  */
-export function createViralSearch({ windows, tabs, isBlocked, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now }) {
+const NOT_WATCHED = { stop() {}, sawHidden: () => false, hiddenNow: () => false };
+
+/**
+ * `watchVisibility(tabId)` (background/spy.js) says whether the window is on screen and reloads
+ * it once when it comes back: hidden, the search stops at its first page, or brings nothing.
+ */
+export function createViralSearch({ windows, tabs, isBlocked, watchVisibility = () => NOT_WATCHED, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now }) {
   let running = false;
   async function list(tabId, platform) {
     try { return (await tabs.sendMessage(tabId, { type: MSG[platform].list }))?.records || null; } catch { return null; }
@@ -96,10 +102,12 @@ export function createViralSearch({ windows, tabs, isBlocked, sleep = (ms) => ne
     if (await isBlocked(platform)) { reply.result(false, { error: "rate_limited" }); return; }
     running = true;
     let win = null;
+    let seen = NOT_WATCHED;
     try {
       win = await windows.create({ url: searchUrl(platform, q), ...WINDOW });
       const tabId = win?.tabs?.[0]?.id;
       if (tabId == null) { reply.result(false, { error: "no_window" }); return; }
+      seen = watchVisibility(tabId);
       const start = now();
       let rows = [];
       let scrolled = false;
@@ -118,7 +126,8 @@ export function createViralSearch({ windows, tabs, isBlocked, sleep = (ms) => ne
         }
         // The page's store only grows; a shorter answer (a reload, a cleared store) keeps what came.
         const next = searchRows(platform, records, q, limit);
-        if (next.length > rows.length) { rows = next; stale = 0; } else stale += 1;
+        // Hidden, the page does not scroll: the search waits for the window to be on screen again.
+        if (next.length > rows.length) { rows = next; stale = 0; } else if (!seen.hiddenNow()) stale += 1;
         reply.progress({ found: rows.length });
         // Before the first result the page may still be loading: up to 30 s of grace.
         if (rows.length >= limit || stale >= (rows.length ? STALE_POLLS : FIRST_RESULT_POLLS)) break;
@@ -128,9 +137,11 @@ export function createViralSearch({ windows, tabs, isBlocked, sleep = (ms) => ne
         const settled = searchRows(platform, (await list(tabId, platform)) || [], q, limit);
         if (settled.length >= rows.length) rows = settled;
       }
-      reply.result(true, { platform, q, results: rows });
+      if (!rows.length && seen.sawHidden()) reply.result(false, { error: "hidden" });
+      else reply.result(true, { platform, q, results: rows });
     } finally {
       running = false;
+      seen.stop();
       if (win?.id != null) { try { await windows.remove(win.id); } catch { /* closed already */ } }
     }
   }

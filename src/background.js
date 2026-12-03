@@ -80,6 +80,7 @@ import {
   readTtStoriesWindow,
   takeTtStories,
   readTtItem,
+  watchVisibility,
   recoverSpySync,
   scheduleSpy,
   serializeIg,
@@ -175,6 +176,7 @@ const analysisRelay = createAnalysisRelay({
 const viralSearch = createViralSearch({
   windows: chrome.windows,
   tabs: chrome.tabs,
+  watchVisibility,
   isBlocked: async (platform) => {
     const r = await chrome.storage.local.get(SPY_STATE_KEY_FOR_STORIES);
     return spyIsBlocked(r[SPY_STATE_KEY_FOR_STORIES], platform, Date.now());

@@ -720,24 +720,129 @@ let igWork = Promise.resolve();
 export const TT_SPY_MARKER = "#socialmate-spy";
 const TT_TAB_WAIT_MS = 45_000;
 const TT_WINDOW = { focused: false, type: "normal", width: 440, height: 780, left: 0, top: 0 };
+// Measured 2026-12-03: the window opens in front, but it lives in the browser's
+// Space, so it goes hidden as soon as the screen shows another Space or app (or
+// locks), and a hidden page's /api/post/item_list comes back empty (200, 0 bytes).
+// Such a grid waits (state.ttGridWait) and is read again when a browser window
+// gets the focus, i.e. when the browser is on screen again.
+const TT_GRID_TRIES = 4;
+const TT_WAIT_GAP_MS = 15_000;
+const TT_WAIT_SETTLE_MS = 3000;
+const TT_ITEM_HIDDEN_S = 120;
 const ttMeasurements = new Map();
 /** The worker's own TikTok pages: tab id → resolve(what the page handed over). */
 const ttTabWaiters = new Map();
 const ttStoryWaiters = new Map();
+const ttWindowIds = new Set();
+let ttWaitRunning = false;
 
 /** A TikTok page in a small window of ours, unfocused; null when no window could open. */
 async function openTtWindow(url) {
   try {
     const win = await chrome.windows.create({ url, ...TT_WINDOW });
     const tabId = win?.tabs?.[0]?.id;
-    return tabId == null ? null : { windowId: win.id, tabId };
+    if (tabId == null) return null;
+    ttWindowIds.add(win.id);
+    return { windowId: win.id, tabId };
   } catch {
     return null;
   }
 }
 async function closeTtWindow(w) {
   try { await chrome.windows.remove(w.windowId); } catch { /* closed already */ }
+  ttWindowIds.delete(w.windowId);
 }
+
+/**
+ * Watches whether a page of our small windows is on screen (any site: the Busca viral uses it
+ * on Instagram too); reloads it once when it comes back after being hidden, since the hidden
+ * page got an empty list (TikTok) or stopped at its first page.
+ */
+export function watchVisibility(tabId) {
+  let sawHidden = false;
+  let last = null;
+  let reloaded = false;
+  const timer = setInterval(async () => {
+    try {
+      last = (await chrome.scripting.executeScript({ target: { tabId }, func: () => document.visibilityState }))?.[0]?.result ?? null;
+    } catch { return; } // navigating
+    if (last === "hidden") sawHidden = true;
+    else if (last === "visible" && sawHidden && !reloaded) {
+      reloaded = true;
+      chrome.tabs.reload(tabId).catch(() => {});
+    }
+  }, 1000);
+  return { stop: () => clearInterval(timer), sawHidden: () => sawHidden, hiddenNow: () => last === "hidden" };
+}
+
+/** The grid went unread because our window was hidden: it waits for the browser to be on screen again. */
+async function deferTtGrid(profile, source) {
+  const now = Date.now();
+  const tries = await mutateSpy(async () => {
+    const r = await chrome.storage.local.get([SPY_STATE_KEY, SPY_QUEUE_KEY]);
+    const state = r[SPY_STATE_KEY] || emptySpyState(now);
+    const wait = { ...(state.ttGridWait || {}) };
+    const n = (wait[profile.id]?.n || 0) + 1;
+    const patch = {};
+    if (n >= TT_GRID_TRIES) {
+      delete wait[profile.id];
+      patch[SPY_QUEUE_KEY] = queueReading(r[SPY_QUEUE_KEY] || emptySpyQueue(),
+        { profileId: profile.id, at: now, kind: "reels", source, ok: false, error: "no_reels" });
+    } else wait[profile.id] = { n, at: now };
+    await chrome.storage.local.set({ ...patch, [SPY_STATE_KEY]: { ...state, ttGridWait: wait } });
+    return n;
+  });
+  if (tries >= TT_GRID_TRIES) {
+    await logSpy("tiktok", "warn", `Vídeos de @${profile.key}: a janela ficou escondida ${TT_GRID_TRIES} vezes; tento na próxima passada`);
+    scheduleFlushSpy();
+  } else {
+    await logSpy("tiktok", "info", `Vídeos de @${profile.key}: a janela ficou escondida; leio quando você voltar ao navegador`);
+  }
+}
+
+async function dropTtWait(profileId) {
+  await mutateSpy(async () => {
+    const r = await chrome.storage.local.get(SPY_STATE_KEY);
+    const state = r[SPY_STATE_KEY];
+    if (!state?.ttGridWait?.[profileId]) return;
+    const wait = { ...state.ttGridWait };
+    delete wait[profileId];
+    await chrome.storage.local.set({ [SPY_STATE_KEY]: { ...state, ttGridWait: wait } });
+  });
+}
+
+/** A browser window got the focus: the grids that waited for the screen are read now, one by one. */
+export async function resumeTtGridWait() {
+  if (ttWaitRunning) return;
+  ttWaitRunning = true;
+  try {
+    await new Promise((r) => setTimeout(r, TT_WAIT_SETTLE_MS));
+    const tried = new Set();
+    for (;;) {
+      const r = await chrome.storage.local.get([SPY_KEY, SPY_STATE_KEY]);
+      const state = r[SPY_STATE_KEY] || emptySpyState();
+      const now = Date.now();
+      if (isBlocked(state, "tiktok", now)) return;
+      const id = Object.keys(state.ttGridWait || {})
+        .find((k) => !tried.has(k) && now - (state.ttGridWait[k].at || 0) >= TT_WAIT_GAP_MS);
+      if (!id) return;
+      tried.add(id);
+      const profile = r[SPY_KEY]?.profiles?.[id];
+      if (!profile || profile.removedAt != null) { await dropTtWait(id); continue; }
+      if (ttMeasurements.has(id)) continue;
+      await readTtGrid(profile, "daily");
+      // Hidden again: the browser left the screen, so the rest waits for the next focus.
+      if ((await chrome.storage.local.get(SPY_STATE_KEY))[SPY_STATE_KEY]?.ttGridWait?.[id]) return;
+    }
+  } finally {
+    ttWaitRunning = false;
+  }
+}
+
+chrome.windows?.onFocusChanged?.addListener((windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE || ttWindowIds.has(windowId)) return;
+  resumeTtGridWait().catch(() => {});
+});
 /** Wait for `waiters` to resolve this tab (or `ms` to pass → null). */
 function waitTt(waiters, tabId, ms) {
   return new Promise((resolve) => {
@@ -851,8 +956,12 @@ async function collectTtProfile(profile, source, fetchImpl, force, withWindow) {
 async function readTtGrid(profile, source) {
   const w = await openTtWindow(profileUrl("tiktok", profile.key) + TT_SPY_MARKER);
   if (!w) return;
+  const seen = watchVisibility(w.tabId);
   const read = await waitTt(ttTabWaiters, w.tabId, TT_TAB_WAIT_MS);
+  seen.stop();
   await closeTtWindow(w);
+  if (read == null && seen.sawHidden()) return deferTtGrid(profile, source);
+  await dropTtWait(profile.id);
   if (read == null) {
     await mutateSpy(async () => {
       const r = await chrome.storage.local.get(SPY_QUEUE_KEY);
@@ -868,9 +977,11 @@ async function readTtGrid(profile, source) {
 export async function readTtStoriesWindow(profile) {
   const w = await openTtWindow(profileUrl("tiktok", profile.key) + TT_SPY_MARKER);
   if (!w) return null;
+  const seen = watchVisibility(w.tabId);
   const records = await waitTt(ttStoryWaiters, w.tabId, 30_000);
+  seen.stop();
   await closeTtWindow(w);
-  return records;
+  return records == null && seen.sawHidden() ? "hidden" : records;
 }
 
 /** FBW_SPY_TT_STORIES from a stories-pass window: handed to it (true); anything else is not ours. */
@@ -889,16 +1000,19 @@ export function takeTtStories(msg, sender) {
 export async function readTtItem(url, id) {
   const w = await openTtWindow(url);
   if (!w) return null;
+  const seen = watchVisibility(w.tabId);
   let record = null;
   try {
-    for (let i = 0; i < 25 && !record; i++) {
+    // Hidden, the page stays on TikTok's challenge page (measured 2026-12-03): up to 2 min for the browser to come back.
+    for (let i = 0; !record && (i < 25 || (seen.hiddenNow() && i < TT_ITEM_HIDDEN_S)); i++) {
       await new Promise((r) => setTimeout(r, 1000));
       try { record = (await chrome.tabs.sendMessage(w.tabId, { type: "FBW_TT_ITEM", id: String(id) }))?.record || null; } catch { /* not ready */ }
     }
   } finally {
+    seen.stop();
     await closeTtWindow(w);
   }
-  return record;
+  return record || (seen.sawHidden() ? "hidden" : null);
 }
 
 /**
@@ -926,6 +1040,7 @@ export async function receiveTtPosts(msg, sender) {
     await chrome.storage.local.set({ [SPY_QUEUE_KEY]: queue });
   });
   await rememberThumbs(pid, posts.map((p) => ({ id: p.id, thumbUrl: p.thumbUrl })));
+  if (!ours) await dropTtWait(pid); // a visit read the grid that waited
   await logSpy("tiktok", "ok", `Vídeos de @${key}: ${posts.length} ${posts.length === 1 ? "lido" : "lidos"}${ours ? " · passada diária" : " · lido pela sua visita"}`);
   scheduleFlushSpy();
   done(posts.length);

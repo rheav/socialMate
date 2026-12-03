@@ -16,6 +16,16 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.51.0] — 2026-12-03
+
+### Fixed
+- **TikTok: os vídeos dos perfis voltam a ser lidos.** Desde 27/11 a leitura diária dos vídeos quase sempre terminava em "a página não trouxe a lista em 45 s" (também no "Medir agora"). Causa medida: a janelinha abre na frente, mas pertence ao espaço de tela do navegador; quando a tela mostra outro app, outro espaço ou está bloqueada, ela fica escondida, e o TikTok responde a lista de vídeos **vazia** para uma página escondida (medido no Chrome: escondida = 200 com 0 bytes, visível = 19 vídeos; no Edge, 03/12 09:38, a janelinha saiu da tela 1 s depois de abrir e a leitura falhou).
+  - A extensão confere a cada segundo se a janelinha está na tela. Se ela ficou escondida e voltou, a página recarrega e lê na hora.
+  - Se terminar escondida, o perfil não vira falha: espera, com o aviso "a janela ficou escondida; leio quando você voltar ao navegador", e é lido assim que uma janela do navegador ganha o foco (um por vez, no mínimo 15 s depois). Depois de 4 vezes escondido vira falha normal (`no_reels`).
+- **TikTok: stories, vídeo das análises e Busca viral** usam a mesma conferência. Stories escondidos dizem "a janela ficou escondida · tenta na próxima passada" (código `hidden`) em vez de parecer "sem story". O vídeo de uma análise espera até 2 min o navegador voltar (escondida, a página fica presa na espera do TikTok, medido) e, se não der, registra "a janela do TikTok ficou escondida". A Busca viral espera em vez de parar na 1ª página e, se terminar sem nada, responde `hidden`.
+
+Não provado ao vivo no Edge antes de sair: enviado a pedido do dono. A prova é a próxima leitura com o navegador fora da tela (histórico da extensão: o aviso de janela escondida e depois "Vídeos de @x: N lidos").
+
 ## [1.50.1] — 2026-12-01
 
 ### Changed

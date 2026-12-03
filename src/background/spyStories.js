@@ -178,6 +178,7 @@ export function createStoriesPass(deps) {
     } catch {
       return { ok: false, error: "network" };
     }
+    if (records === "hidden") return { ok: false, error: "hidden" };
     if (!records) return { ok: false, error: "no_reel" };
     const known = new Set(profile.storyPks || []);
     const items = records.map(reduceTtStory).filter((x) => x && !known.has(x.input.id));
@@ -334,6 +335,8 @@ export function createStoriesPass(deps) {
           failed += 1;
           await log("warn", read.error === "no_reel"
             ? `Stories de ${who(profile)}: a página não trouxe os stories`
+            : read.error === "hidden"
+            ? `Stories de ${who(profile)}: a janela ficou escondida · tenta na próxima passada`
             : `Stories de ${who(profile)}: a leitura falhou (${read.error})`, profile.platform);
         }
         const reading = { profileId: profile.id, at: now(), kind: "stories", source, ok: read.ok, ...(read.ok ? {} : { error: read.error }), reelsAdded: added };

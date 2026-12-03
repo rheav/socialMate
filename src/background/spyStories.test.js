@@ -438,6 +438,14 @@ describe("TikTok stories", () => {
     expect(await login.readProfile(tt())).toEqual({ ok: false, error: "login_required" });
   });
 
+  it("a stories window that went hidden is a hidden reading, not a story-less page (socialMate 1.51)", async () => {
+    const page = `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { "webapp.user-detail": {
+      statusCode: 0, userInfo: { user: { id: "7145819764362101765", UserStoryStatus: 1 }, statsV2: { followerCount: "150858" } } } } })}</script>`;
+    const pass = createStoriesPass({ ...deps, readTiktokStories: async () => "hidden",
+      fetchImpl: fetchStub([["tiktok.com/@happymindmentor", html(page, "https://www.tiktok.com/@happymindmentor")]]) });
+    expect(await pass.readProfile(tt())).toEqual({ ok: false, error: "hidden" });
+  });
+
   it("keeps the stories a visit or the tray brings for a tracked account, once", async () => {
     await seed(deps.storage, [tt(), tt({ id: "tiktok:other", key: "other", trackStories: false })]);
     const pass = createStoriesPass(deps);
