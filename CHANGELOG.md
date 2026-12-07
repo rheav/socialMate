@@ -16,6 +16,11 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.53.3] — 2026-12-07
+
+### Fixed
+- The name Edge shows on its extensions page still said 1.53.1 (version_name was not bumped with 1.53.2). Same code as 1.53.2.
+
 ## [1.53.2] — 2026-12-07
 
 ### Fixed
