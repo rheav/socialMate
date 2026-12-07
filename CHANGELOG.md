@@ -16,6 +16,11 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.53.5] — 2026-12-07
+
+### Fixed
+- Raio-x on a profile's grid tab still said "0 reels" in the owner's Edge with "Todo o período": the grid's posts carry no views, and the per-reel lookups (media/info) came back empty there. On a profile's grid tab the extension now sends the Reels tab's own first query once per profile (PolarisProfileReelsTabContentQuery, built from the grid's request): one request brings the views of the 12 newest reels. Checked in Chrome with every media/info lookup blocked: 9 reels with views, from that one request.
+
 ## [1.53.4] — 2026-12-07
 
 ### Fixed

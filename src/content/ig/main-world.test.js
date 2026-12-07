@@ -353,8 +353,12 @@ describe("media/info enrichment and the grid's period", () => {
       innerHeight: 900, innerWidth: 1400,
       setInterval: (fn) => { intervals.push(fn); return intervals.length; },
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
-      XMLHttpRequest: function () {}, URL,
-      fetch: (url) => { calls.push(String(url)); return new Promise(() => {}); },
+      XMLHttpRequest: function () {}, URL, URLSearchParams,
+      fetch: (url, init) => {
+        const body = init && typeof init.body === "string" ? new URLSearchParams(init.body) : null;
+        calls.push(String(url) + (body && body.get("fb_api_req_friendly_name") ? ` ${body.get("fb_api_req_friendly_name")} ${body.get("variables")}` : ""));
+        return new Promise(() => {});
+      },
     };
     page.XMLHttpRequest.prototype.setRequestHeader = () => {};
     page.window = page;
@@ -371,6 +375,17 @@ describe("media/info enrichment and the grid's period", () => {
         vm.runInContext(`JSON.parse(${JSON.stringify(JSON.stringify({ media }))})`, context);
       },
       tick() { for (const t of timers.splice(0)) if (t.ms === 0) t.fn(); },
+      wait() { for (const t of timers.splice(0)) t.fn(); },
+      owner(code, username, pk) {
+        const media = { code, pk: pkDaysAgo(40), media_type: 2, taken_at: Math.floor(Date.now() / 1000) - 40 * 86400,
+          image_versions2: { candidates: [] }, user: { pk, username } };
+        vm.runInContext(`JSON.parse(${JSON.stringify(JSON.stringify({ media }))})`, context);
+      },
+      gridQuery(username) {
+        const body = new URLSearchParams({ fb_api_req_friendly_name: "PolarisProfilePostsQuery", doc_id: "1", lsd: "tok",
+          variables: JSON.stringify({ data: { count: 12 }, username }) }).toString();
+        vm.runInContext(`window.fetch("/graphql/query", { method: "POST", body: ${JSON.stringify(body)} })`, context);
+      },
       show(...codes) { onScreen = codes; for (const fn of intervals) fn(); },
       period(days) { page.relay = handlers.message; vm.runInContext(`relay({source:window,data:{__fbwIgPeriod:{days:${days}}}})`, context); },
     };
@@ -403,6 +418,29 @@ describe("media/info enrichment and the grid's period", () => {
     expect(asked(t)).toBe(1); // not twice
     t.show("OLDTWO");
     expect(asked(t)).toBe(2); // scrolled into view: no burst, one by one as seen
+  });
+
+  it("on a profile's grid tab, the Reels tab's first page is asked for once (views of 12 reels)", () => {
+    const t = boot("/nasa/");
+    t.owner("OWN1", "nasa", "777");
+    t.gridQuery("nasa");
+    t.wait();
+    const reels = t.calls.filter((c) => c.includes("PolarisProfileReelsTabContentQuery"));
+    expect(reels).toHaveLength(1);
+    expect(reels[0]).toMatch(/^\/api\/graphql /);
+    expect(reels[0]).toContain('"target_user_id":"777"');
+    expect(reels[0]).toContain('"page_size":12');
+    t.gridQuery("nasa");
+    t.wait();
+    expect(t.calls.filter((c) => c.includes("PolarisProfileReelsTabContentQuery"))).toHaveLength(1); // once per profile
+  });
+
+  it("not on another profile's page, nor on the Reels tab itself", () => {
+    const t = boot("/nasa/reels/");
+    t.owner("OWN1", "nasa", "777");
+    t.gridQuery("nasa");
+    t.wait();
+    expect(t.calls.filter((c) => c.includes("PolarisProfileReelsTabContentQuery"))).toHaveLength(0);
   });
 
   it("on a profile, its first 13 videos are asked about whatever the period (the raio-x panel)", () => {

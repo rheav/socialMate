@@ -1250,7 +1250,63 @@ function igCommentGapMs(random = Math.random) {
       const user = PAGERS[kind].user(JSON.parse(form.get("variables") || "{}"));
       if (user) pagerRequest[kind] = { user: String(user).toLowerCase(), url: String(url), body, headers: headers || {} };
     }
+    // @private
+    if (name === "PolarisProfileReelsTabContentQuery") {
+      const vars = JSON.parse(form.get("variables") || "{}");
+      const provided = {};
+      for (const k in vars) if (k.indexOf("__relay_internal__") === 0) provided[k] = vars[k];
+      reelsSeen = { doc: form.get("doc_id"), provided };
+    }
+    if (PAGERS.grid.matches(name) && pagerRequest.grid) setTimeout(() => readReelsFromGrid(pagerRequest.grid.user), 1500);
+    // @end-private
   }
+  // @private
+  // The raio-x panel on a profile's grid tab. The grid's posts carry no views: each
+  // needs its own media/info call, and some days Instagram answers none of them (the
+  // owner's Edge, 07/12: 0 reels with views). The Reels tab's first page carries the
+  // views of 12 reels at once: one request per profile per page, the same one that
+  // tab sends, built from the grid's own request.
+  // The Reels tab's first query (PolarisProfileReelsTabContentQuery, as the page sent it
+  // on 2026-12-07): the grid's tokens, this doc_id and these variables. `reelsSeen`,
+  // the last one the page itself sent, wins over the constants when Instagram moves them.
+  const IG_REELS_FIRST_DOC = "29460803340213850";
+  const IG_REELS_PROVIDED = {
+    __relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider: false,
+    __relay_internal__pv__PolarisShortDramaEnabledrelayprovider: true,
+  };
+  function igReelsFirstBody(gridBody, userId, seen) {
+    const form = new URLSearchParams(gridBody);
+    form.set("fb_api_req_friendly_name", "PolarisProfileReelsTabContentQuery");
+    form.set("doc_id", (seen && seen.doc) || IG_REELS_FIRST_DOC);
+    form.set("variables", JSON.stringify({
+      data: { include_feed_video: true, page_size: 12, target_user_id: String(userId) },
+      user_id: String(userId),
+      ...((seen && seen.provided) || IG_REELS_PROVIDED),
+    }));
+    return form.toString();
+  }
+  let reelsSeen = null;
+  const reelsAsked = new Set();
+  async function readReelsFromGrid(user, tries = 0) {
+    if (isSpyTab() || !user || reelsAsked.has(user)) return;
+    if (location.pathname.replace(/\/+$/, "").toLowerCase() !== "/" + user) return; // the grid tab only
+    const req = pagerRequest.grid;
+    if (!req || req.user !== user) return;
+    let userId = null;
+    for (const rec of all.values()) if (rec && String(rec.username || "").toLowerCase() === user && rec.userid) { userId = rec.userid; break; }
+    // The grid's posts name the owner's id; their answer may still be on its way.
+    if (!userId) { if (tries < 6) setTimeout(() => readReelsFromGrid(user, tries + 1), 1500); return; }
+    reelsAsked.add(user);
+    const headers = {};
+    for (const k in req.headers) if (k.toLowerCase() !== "x-fb-friendly-name") headers[k] = req.headers[k];
+    headers["X-FB-Friendly-Name"] = "PolarisProfileReelsTabContentQuery";
+    try {
+      const r = await origFetch(req.url.replace(/\/graphql\/query\/?/, "/api/graphql"), {
+        method: "POST", credentials: "include", headers, body: igReelsFirstBody(req.body, userId, reelsSeen) });
+      if (r.ok) JSON.parse(stripJsonGuard(await r.text())); // the hook below captures the reels
+    } catch (_) {}
+  }
+  // @end-private
   function notePage(kind, conn, dateOf) {
     if (!conn || !conn.page_info) return;
     let oldest = null;
