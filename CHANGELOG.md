@@ -16,6 +16,17 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.52.0] — 2026-12-07
+
+### Added
+- **Instagram: Raio-x do perfil** (só na versão privada). Um painel logo abaixo do cabeçalho de qualquer perfil que não seja o seu, como o "Quick channel stats" do vidIQ: frase do topo por regra fixa, cinco números (views ganhas em 7 dias, seguidores, reel típico, engajamento, ritmo) e, aberto, os gráficos (views ganhas por dia em 21 dias, seguidores, estouros da semana, duração que rende, hora da postagem em Brasília). O botão de recolher vale para todos os perfis.
+  - **Perfil acompanhado**: números do Hub (precisa do Hub 1.55.0, rota `GET /api/sync/spy/xray/:id`). Um pedido ao Hub por perfil, guardado 10 min no service worker (`FBW_IG_XRAY`).
+  - **Perfil novo, ou Hub fora do ar**: só o que a página carregou, com as mesmas contas do Hub, e o botão "Acompanhar perfil" (o mesmo do botão do Hub no cabeçalho).
+  - Nenhum pedido novo ao Instagram.
+- **Selo "× típico" nos cards da grade**: uma linha "6,2× típico" quando o reel rendeu 1,5× ou mais o reel típico da conta (mediana de views dos vídeos dos últimos 30 dias, sem fixados e sem pagos, mínimo 5); em âmbar a partir de 2×.
+
+Visto ao vivo só fora do Instagram (o painel desenhado com os números reais de @wanellopedarwin numa página de teste). A prova no Instagram é abrir um perfil no Edge depois de recarregar a extensão.
+
 ## [1.51.0] — 2026-12-03
 
 ### Fixed

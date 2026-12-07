@@ -5,6 +5,7 @@ import {
   backoffDelay,
   batchRecords,
   getSpyProfiles,
+  getSpyXray,
   isRetryable,
   isSyncReady,
   pingSync,
@@ -96,6 +97,14 @@ describe("requests", () => {
     expect(url).toBe("https://h/api/sync/spy/profiles");
     expect(init.method).toBe("GET");
     expect(init.headers["X-Sync-Token"]).toBe("secret");
+  });
+
+  it("getSpyXray fetches one profile's raio-x and reads 404 as not tracked", async () => {
+    const ok = vi.fn(async () => ({ ok: true, json: async () => ({ ok: true, xray: { typical: 3 } }) }));
+    expect(await getSpyXray({ url: "https://h", token: "t" }, "instagram:nasa", ok)).toEqual({ tracked: true, xray: { typical: 3 } });
+    expect(ok.mock.calls[0][0]).toBe("https://h/api/sync/spy/xray/instagram%3Anasa");
+    expect(await getSpyXray({ url: "https://h", token: "t" }, "x", vi.fn(async () => ({ ok: false, status: 404 })))).toEqual({ tracked: false });
+    await expect(getSpyXray({ url: "https://h", token: "t" }, "x", vi.fn(async () => ({ ok: false, status: 401 })))).rejects.toMatchObject({ status: 401 });
   });
 
   it("getSpyProfiles surfaces status errors like 404 or 401", async () => {

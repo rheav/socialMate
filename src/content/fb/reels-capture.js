@@ -1996,6 +1996,7 @@ const OVERLAY_ICONS = {
   // from `user` on purpose — the two used to share a row behind the follower
   // icon, which said "followers" over a number that is not a follower count.
   trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  times: '<path d="M7 7l10 10"/><path d="M17 7L7 17"/>',
   // Reach (views ÷ followers): how far past its own audience a post travelled.
   // lucide "radio-tower". The trend arrow above is velocity (views per day).
   tower: '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/>',
@@ -2251,7 +2252,7 @@ function railStatsHTML({ hero, reach, rows = [] }) {
     : "";
   const list = rows
     .filter((r) => r && r.text != null && r.text !== "")
-    .map((r) => `<span class="sw-rs-r"${r.title ? ` title="${r.title}"` : ""}>${overlayIcon(r.icon, 12)}<b>${r.text}</b></span>`)
+    .map((r) => `<span class="sw-rs-r${r.cls ? ` ${r.cls}` : ""}"${r.title ? ` title="${r.title}"` : ""}>${overlayIcon(r.icon, 12)}<b>${r.text}</b></span>`)
     .join("");
   return `<div class="sw-rs-hero">${v}${chip}</div>${list ? `<div class="sw-rs-rows">${list}</div>` : ""}`;
 }
@@ -2366,6 +2367,8 @@ const RAIL_CSS = `
 .sw-rs-r b{color:#eceff4;font-weight:600;font-variant-numeric:tabular-nums}
 .sw-rs-r svg{width:12px;height:12px}
 .sw-rs-v{display:flex;align-items:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw-rs-r.sw-rs-hot{color:#f2cf94}
+.sw-rs-r.sw-rs-hot b{color:#fbe7c0}
 
 .sw-rs-cartao{position:absolute;right:8px;bottom:8px;padding:9px 11px 9px 10px;border-radius:13px;background:${RAIL_SURF};
   border:1px solid ${RAIL_LINE};box-shadow:${RAIL_LIFT}}

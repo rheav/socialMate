@@ -89,6 +89,21 @@ export function getSpyProfiles(settings, fetchImpl = fetch) {
 }
 
 /**
+ * The raio-x of a tracked profile (hub 1.55, GET /api/sync/spy/xray/:id):
+ * `{ tracked: true, xray }`, or `{ tracked: false }` when the hub does not follow it.
+ */
+export async function getSpyXray(settings, id, fetchImpl = fetch) {
+  const s = syncSettings(settings);
+  try {
+    const res = await send(s.url, s.token, `/api/sync/spy/xray/${encodeURIComponent(id)}`, { method: "GET", signal: AbortSignal.timeout(15_000) }, fetchImpl);
+    return { tracked: true, xray: res.xray };
+  } catch (err) {
+    if (err.status === 404) return { tracked: false };
+    throw err;
+  }
+}
+
+/**
  * A story's media or poster, raw bytes, after its metadata went in a batch. The
  * hub answers `{ id, bytes, ready }`; 404 means the metadata is not there yet.
  * Unlike the JSON helpers this never throws on an HTTP error: the caller sorts

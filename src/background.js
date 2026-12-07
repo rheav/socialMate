@@ -40,6 +40,7 @@ import {
   isRetryable,
   isSyncConfigured,
   getSpyProfiles,
+  getSpyXray,
   syncSettings,
 } from "./lib/syncClient.js";
 import { SYNC_QUEUE_KEY, SYNC_STATE_KEY, isSyncReady, pingSync, postSync } from "./lib/syncClient.js";
@@ -725,6 +726,10 @@ async function recoverThumbs({ brokenIds } = {}) {
 // transcriptions, 300 saved) and drop their oldest as they fill; forwarding that
 // eviction would make the hub just as forgetful, which is the opposite of why it
 // exists.
+// @end-private
+// @private
+// FBW_IG_XRAY's answers by profile key (in memory: the worker's death just refetches).
+const xrayCache = new Map();
 // @end-private
 async function readSyncSettings() {
   const r = await chrome.storage.local.get(SYNC_KEY);
@@ -2274,6 +2279,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       })();
       return true;
     }
+    // @private
+    // IG bridge → bg: the raio-x panel of a profile (hub 1.55). One hub request per
+    // profile, kept 10 min (1 min while the hub does not track it, so "Acompanhar"
+    // shows up soon after).
+    case "FBW_IG_XRAY": {
+      (async () => {
+        try {
+          const key = String(msg.key || "").toLowerCase();
+          if (!key) { sendResponse({ ok: false, error: "invalid_profile" }); return; }
+          const hit = xrayCache.get(key);
+          if (hit && Date.now() - hit.at < (hit.res.tracked ? 600_000 : 60_000) && !msg.fresh) { sendResponse({ ok: true, ...hit.res }); return; }
+          const settings = await readSyncSettings();
+          if (!isSyncConfigured(settings)) { sendResponse({ ok: false, error: "not_configured" }); return; }
+          const res = { ...(await getSpyXray(settings, spyId("instagram", key))), hubUrl: settings.url };
+          xrayCache.delete(key);
+          xrayCache.set(key, { at: Date.now(), res });
+          if (xrayCache.size > 50) xrayCache.delete(xrayCache.keys().next().value);
+          sendResponse({ ok: true, ...res });
+        } catch (err) {
+          sendResponse({ ok: false, error: String(err?.message || err) });
+        }
+      })();
+      return true;
+    }
+    // @end-private
     // @public
     // dashboard → bg: one request to the local hub ({ method, path, body } as the hub's HTTP API).
     // Every write goes through this worker, so the pages never race it.

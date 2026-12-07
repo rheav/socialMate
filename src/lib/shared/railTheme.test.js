@@ -34,6 +34,11 @@ describe("stats markup", () => {
     expect([...document.querySelectorAll(".sw-rs-r")].map((r) => r.textContent)).toEqual(["84.3K"]);
   });
 
+  it("gives a row its own class when asked (the hot × row)", () => {
+    document.body.innerHTML = railStatsHTML({ hero: { icon: "eye", text: "1K" }, rows: [{ icon: "times", text: "6,2× típico", cls: "sw-rs-hot" }] });
+    expect(document.querySelector(".sw-rs-r").className).toBe("sw-rs-r sw-rs-hot");
+  });
+
   it("draws no rows block and no chip when there is only a headline", () => {
     document.body.innerHTML = railStatsHTML({ hero: { icon: "eye", text: "2.1M" } });
     expect(document.querySelector(".sw-rs-reach")).toBeNull();

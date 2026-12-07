@@ -97,6 +97,8 @@ const TARGETS = {
     "src/lib/shared/railTheme.js",
     // @private
     "src/lib/shared/fontesSend.js",
+    // The raio-x panel under the profile header (1.52, private build).
+    "src/lib/shared/igXray.js",
     // @end-private
     "src/lib/shared/txLang.js",
     "src/lib/shared/igPlayerHost.js",

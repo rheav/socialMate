@@ -56,7 +56,7 @@ export function railStatsHTML({ hero, reach, rows = [] }) {
     : "";
   const list = rows
     .filter((r) => r && r.text != null && r.text !== "")
-    .map((r) => `<span class="sw-rs-r"${r.title ? ` title="${r.title}"` : ""}>${overlayIcon(r.icon, 12)}<b>${r.text}</b></span>`)
+    .map((r) => `<span class="sw-rs-r${r.cls ? ` ${r.cls}` : ""}"${r.title ? ` title="${r.title}"` : ""}>${overlayIcon(r.icon, 12)}<b>${r.text}</b></span>`)
     .join("");
   return `<div class="sw-rs-hero">${v}${chip}</div>${list ? `<div class="sw-rs-rows">${list}</div>` : ""}`;
 }
@@ -171,6 +171,8 @@ export const RAIL_CSS = `
 .sw-rs-r b{color:#eceff4;font-weight:600;font-variant-numeric:tabular-nums}
 .sw-rs-r svg{width:12px;height:12px}
 .sw-rs-v{display:flex;align-items:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw-rs-r.sw-rs-hot{color:#f2cf94}
+.sw-rs-r.sw-rs-hot b{color:#fbe7c0}
 
 .sw-rs-cartao{position:absolute;right:8px;bottom:8px;padding:9px 11px 9px 10px;border-radius:13px;background:${RAIL_SURF};
   border:1px solid ${RAIL_LINE};box-shadow:${RAIL_LIFT}}
