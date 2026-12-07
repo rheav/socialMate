@@ -3412,7 +3412,7 @@ function xrayFromPage(posts, nowSec, followers = null) {
     ? { recent: xrayMedian(settled.slice(0, 10).map((p) => p.views)), earlier: xrayMedian(settled.slice(10, 20).map((p) => p.views)) }
     : null;
   const inWeek = counted.filter((p) => within(p, 7));
-  const span = inWeek.length ? "week" : "last";
+  const span = inWeek.length || !latest.length ? "week" : "last";
   const windowReels = span === "week" ? inWeek : latest;
   const hits = windowReels
     .slice()

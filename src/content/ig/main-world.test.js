@@ -343,10 +343,10 @@ describe("Instagram research export fields", () => {
 });
 
 describe("media/info enrichment and the grid's period", () => {
-  function boot() {
+  function boot(pathname = "/explore/tags/nasa/") {
     const calls = []; const timers = []; const intervals = []; const handlers = {}; let onScreen = [];
     const page = {
-      location: { pathname: "/nasa/", search: "", hash: "", origin: "https://www.instagram.com" },
+      location: { pathname, search: "", hash: "", origin: "https://www.instagram.com" },
       document: { visibilityState: "visible", cookie: "", addEventListener: () => {},
         querySelectorAll: () => onScreen.map((code) => ({ getAttribute: () => `/p/${code}/`,
           getBoundingClientRect: () => ({ width: 200, height: 260, top: 10, bottom: 270, left: 10, right: 210 }) })) },
@@ -403,5 +403,13 @@ describe("media/info enrichment and the grid's period", () => {
     expect(asked(t)).toBe(1); // not twice
     t.show("OLDTWO");
     expect(asked(t)).toBe(2); // scrolled into view: no burst, one by one as seen
+  });
+
+  it("on a profile, its first 13 videos are asked about whatever the period (the raio-x panel)", () => {
+    const t = boot("/nasa/");
+    t.period(7);
+    for (let i = 0; i < 15; i++) t.video(`OLD${i}`, 40 + i);
+    t.tick();
+    expect(asked(t)).toBe(13);
   });
 });

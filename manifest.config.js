@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.53.3",
+  version: "1.53.4",
   // @private
   version_name:
-    "1.53.3 — Raio-x: perfil sem reel na semana mostra os últimos 10 reels",
+    "1.53.4 — Raio-x: na aba de grade, os reels têm views com qualquer filtro de período",
   // @end-private
   icons: ICONS,
   action: {

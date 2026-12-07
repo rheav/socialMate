@@ -144,6 +144,7 @@ describe("xrayPanelHTML", () => {
     const html = xrayPanelHTML({ mode: "page", key: "nasa", data: xrayFromPage([], NOW), hubUrl: "" });
     expect(html).toContain("Seguidores ainda não lidos");
     expect(html).toContain("Nenhum reel nos últimos 7 dias entre os que a página carregou.");
+    expect(html).not.toContain("últimos 0");
   });
   it("page: a profile with no reel this week shows its latest reels instead of blanks", () => {
     // big_moneyowner, 07/12: newest reel 29 days old, the rest two months back.

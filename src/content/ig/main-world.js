@@ -1384,8 +1384,28 @@ function igCommentGapMs(random = Math.random) {
     return codes;
   }
 
+  // @private
+  // The raio-x panel needs the views of a profile's newest reels whatever the grid
+  // bar's period ("7 dias" left it with 0 reels on a profile quiet for a month): the
+  // first videos each profile shows (13 = up to 3 pinned + the panel's 10) are asked
+  // about even when the period hides them.
+  const xrayKept = new Map(); // "profile:<handle>" -> pks kept
+  function xrayKeeps(job) {
+    if (!/^profile:/.test(job.surface || "")) return false;
+    const kept = xrayKept.get(job.surface) || new Set();
+    if (kept.has(job.pk)) return true;
+    if (kept.size >= 13) return false;
+    kept.add(job.pk);
+    xrayKept.set(job.surface, kept);
+    return true;
+  }
+  // @end-private
+
   function outOfPeriod(job) {
     if (enrichMaxAgeDays == null) return false;
+    // @private
+    if (xrayKeeps(job)) return false;
+    // @end-private
     const t = Number.isInteger(job.takenAt) ? job.takenAt : pkSeconds(job.pk);
     return t != null && t < Date.now() / 1000 - enrichMaxAgeDays * 86400;
   }

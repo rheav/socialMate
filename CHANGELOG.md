@@ -16,6 +16,12 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.53.4] — 2026-12-07
+
+### Fixed
+- Raio-x on a profile's grid tab said "0 reels" when the grid bar's period was "Últimos 7 dias": the period also stopped the views of older reels from being read. On a profile, its first 13 videos (up to 3 pinned + the panel's 10) now get their views whatever the period; other pages keep the period's limit.
+- With no reel loaded at all, the tiles no longer say "últimos 0 reels".
+
 ## [1.53.3] — 2026-12-07
 
 ### Fixed
