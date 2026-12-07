@@ -74,12 +74,17 @@ export function isIgPlayerMedia(el, pathname) {
 /** The two containers that hold Instagram's own media surfaces. */
 export const IG_RAIL_SURFACE = 'main, [role="dialog"]';
 
+/** Our own panels inside <main> whose reel links are not Instagram's tiles (the raio-x, 1.52). */
+export const IG_OWN_PANELS = "#fbw-xray";
+
 /**
  * Is `el` inside a surface a rail may annotate (page content or the post modal)?
  *
  * False for popovers Instagram renders outside both — today the profile
- * hovercard. Tolerates anything without `closest`, like the checks above.
+ * hovercard — and for the extension's own panels, whose reel links would
+ * otherwise get rails and be sorted with the grid. Tolerates anything without
+ * `closest`, like the checks above.
  */
 export function onIgRailSurface(el) {
-  return !!(el && typeof el.closest === "function" && el.closest(IG_RAIL_SURFACE));
+  return !!(el && typeof el.closest === "function" && el.closest(IG_RAIL_SURFACE) && !el.closest(IG_OWN_PANELS));
 }

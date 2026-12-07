@@ -134,6 +134,17 @@ describe("onIgRailSurface", () => {
   it("is false for a hovercard tile, which is in neither", () => {
     expect(onIgRailSurface(page().cardTile)).toBe(false);
   });
+  it("is false for a reel link in the extension's raio-x panel, even inside <main>", () => {
+    const { gridTile } = page();
+    const panel = document.createElement("section");
+    panel.id = "fbw-xray";
+    const hit = document.createElement("a");
+    hit.setAttribute("href", "/reel/HIT/");
+    panel.appendChild(hit);
+    gridTile.parentElement.appendChild(panel);
+    expect(onIgRailSurface(hit)).toBe(false);
+    expect(onIgRailSurface(gridTile)).toBe(true);
+  });
   it("tolerates junk", () => {
     expect(onIgRailSurface(null)).toBe(false);
     expect(onIgRailSurface({})).toBe(false);

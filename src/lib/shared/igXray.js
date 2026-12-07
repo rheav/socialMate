@@ -203,6 +203,11 @@ function xrayFollowersSvg(series) {
   return s + "</svg>";
 }
 
+// A reel the panel cites opens on click, but carries no /reel/ link: every grid
+// scanner (ours and other extensions') takes a[href*="/reel/"] for a grid tile and
+// would hang its badges on the panel. The bridge opens it (action "open").
+const xrayOpen = (code) => (code && /^[\w-]+$/.test(code) ? ` data-fx-act="open" data-fx-code="${code}"` : "");
+
 // One bar per reel of the week, oldest first, with the account's typical reel as a line.
 function xrayWeekSvg(reels, typical) {
   const W = 960, H = 170, L = 44, B = 22, T = 18, n = reels.length;
@@ -227,7 +232,7 @@ function xrayWeekSvg(reels, typical) {
     const tip = [`${when} · ${fmtXrayCount(r.views)} views`, r.multiple != null ? `${fmtMultiple(r.multiple)} o típico` : null,
       r.engagement > 0 ? `1 em cada ${Math.round(100 / r.engagement)} reage` : null].filter(Boolean).join(" · ");
     const cut = r.views > max;
-    s += `<a href="https://www.instagram.com/reel/${encodeURIComponent(r.code || "")}/"><path class="fx-bar${r.multiple >= 2 ? " fx-hotbar" : ""}" d="M${x} ${base}V${top + rad}q0-${rad} ${rad}-${rad}h${bw - 2 * rad}q${rad} 0 ${rad} ${rad}V${base}z"><title>${tip}</title></path></a>`;
+    s += `<g class="fx-go"${xrayOpen(r.code)}><path class="fx-bar${r.multiple >= 2 ? " fx-hotbar" : ""}" d="M${x} ${base}V${top + rad}q0-${rad} ${rad}-${rad}h${bw - 2 * rad}q${rad} 0 ${rad} ${rad}V${base}z"><title>${tip}</title></path></g>`;
     if (cut) s += `<path class="fx-cut" d="M${x - 1} ${top + 14}l${bw + 2} -5M${x - 1} ${top + 19}l${bw + 2} -5"/>`;
     if (n <= 14 || cut) s += `<text x="${cx}" y="${top - 5}" text-anchor="middle" class="fx-lab">${fmtXrayCount(r.views)}</text>`;
     const day = at.slice(0, 10);
@@ -307,7 +312,7 @@ export function xrayPanelHTML(view) {
         const day = new Date((h.createdAt - GMT3_S) * 1000).toISOString().slice(0, 10);
         const meta2 = [xrayDm(day), h.durationS ? xrayDur(h.durationS) : null, h.engagement > 0 ? `1 em cada ${Math.round(100 / h.engagement)} reage` : null].filter(Boolean).join(" · ");
         const img = h.thumb ? `<img src="${xrayEsc(h.thumb)}" alt="" loading="lazy">` : `<i></i>`;
-        return `<a class="fx-hit" href="https://www.instagram.com/reel/${encodeURIComponent(h.code || "")}/">${img}<span><b>${fmtXrayCount(h.views)} views</b><small>${meta2}</small></span>${xrayChip(h.multiple)}</a>`;
+        return `<div class="fx-hit fx-go"${xrayOpen(h.code)} role="link" tabindex="0">${img}<span><b>${fmtXrayCount(h.views)} views</b><small>${meta2}</small></span>${xrayChip(h.multiple)}</div>`;
       }).join("")
     : `<p class="fx-note">Nenhum reel nos últimos 7 dias.</p>`;
 
@@ -413,6 +418,7 @@ export const XRAY_CSS = `
 #${XRAY_ID} .fx-brk{stroke:rgb(255 255 255/.28);stroke-width:1;fill:none}
 #${XRAY_ID} .fx-empty-ch{display:grid;place-items:center;text-align:center;height:150px;margin-top:8px;border-radius:10px;color:var(--fx-muted);font-size:12px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.07);padding:0 30px}
 #${XRAY_ID} .fx-hits{display:grid;gap:7px;margin-top:9px}
+#${XRAY_ID} .fx-go[data-fx-act]{cursor:pointer}
 #${XRAY_ID} .fx-hit{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center}
 #${XRAY_ID} .fx-hit img,#${XRAY_ID} .fx-hit>i{width:40px;height:54px;border-radius:7px;object-fit:cover;background:#2a2d32;display:block}
 #${XRAY_ID} .fx-hit b{display:block;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
@@ -469,6 +475,8 @@ export function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
     };
     panel.__fbwXrayFire = fire;
     panel.addEventListener("click", fire);
+    // The hit rows are role="link" without being links: Enter opens them too.
+    panel.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches?.('[role="link"][data-fx-act]')) fire(e); });
   }
   panel.__fbwXrayAction = onAction;
   const html = xrayPanelHTML(view);

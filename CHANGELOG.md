@@ -16,6 +16,11 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.53.1] — 2026-12-07
+
+### Fixed
+- **Raio-x: os reels do painel não ganham mais os cartões da grade.** Os "Estouros da semana" eram links de reel dentro da página do perfil, e a extensão os tratava como posts da grade: o cartão de números e a barra de botões (salvar, baixar, capa) apareciam por cima deles (print do dono, 07/12 10:52, no Edge). Agora a extensão ignora tudo que está dentro do painel, e os reels do painel abrem com um clique sem ser links de reel, então nenhum leitor de grade os pega, nem o de outras extensões (os selos roxos e azuis "6,9×" do print não são desta extensão). Enter também abre o reel.
+
 ## [1.53.0] — 2026-12-07
 
 ### Added

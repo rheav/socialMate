@@ -112,6 +112,9 @@ describe("xrayPanelHTML", () => {
     expect(html).not.toContain("Acompanhar perfil");
     expect(box.querySelector(".fx-dur.fx-best span").textContent).toBe("até 1:00");
     expect(html).toContain("Melhor hora: <b>9h</b>");
+    // No /reel/ link in the panel: grid scanners would take it for a tile and badge it.
+    expect(box.querySelector('a[href*="/reel/"], a[href*="/p/"]')).toBeNull();
+    expect(box.querySelector('.fx-hit[data-fx-act="open"]').dataset.fxCode).toBe("ABC");
   });
   it("tracked with one reading day: no bars, a note instead, no crash", () => {
     const html = xrayPanelHTML({ mode: "tracked", key: "nasa", data: tracked({ gained: null, followers: { now: 10, weekAgo: null, series: [] } }), hubUrl: "" });
@@ -163,6 +166,9 @@ describe("syncXrayPanel", () => {
     expect(document.querySelector("header").nextElementSibling).toBe(panel);
     panel.querySelector('[data-fx-act="follow"]').click();
     expect(got).toEqual(["follow"]);
+    syncXrayPanel(document, { ...view, data: xrayFromPage([post(1, 100, { code: "XYZ" })], NOW) }, { onAction: (a, el) => got.push(`${a}:${el.dataset.fxCode}`) });
+    panel.querySelector('.fx-bar').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(got.at(-1)).toBe("open:XYZ");
   });
   it("rewrites only on a change, follows the collapsed state and leaves with no view", () => {
     page();
