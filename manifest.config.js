@@ -17,7 +17,7 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.53.1",
+  version: "1.53.2",
   // @private
   version_name:
     "1.53.1 — Raio-x: os cartões da grade não se sobrepõem mais aos reels do painel",

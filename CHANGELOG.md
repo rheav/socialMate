@@ -16,6 +16,11 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.53.2] — 2026-12-07
+
+### Fixed
+- Raio-x on a profile with no reel in the last 7 days (big_moneyowner: newest reel 29 days old) was all dashes. The panel now falls back to the latest 10 reels the page loaded: the headline says when the last reel came out ("o último saiu em 08/11, há 28 dias"), the tiles, the chart and the hits count those reels, and the typical reel is their median when 30 days hold fewer than 5.
+
 ## [1.53.1] — 2026-12-07
 
 ### Fixed

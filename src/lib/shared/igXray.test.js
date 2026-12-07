@@ -140,10 +140,30 @@ describe("xrayPanelHTML", () => {
     expect(html).toContain("Engajamento · 7 dias");
     expect(html).not.toContain("fx-miss");
   });
-  it("page: without followers or reels in the week, it says so instead of a number", () => {
-    const html = xrayPanelHTML({ mode: "page", key: "nasa", data: xrayFromPage([post(9, 100)], NOW), hubUrl: "" });
+  it("page: without followers or reels loaded, it says so instead of a number", () => {
+    const html = xrayPanelHTML({ mode: "page", key: "nasa", data: xrayFromPage([], NOW), hubUrl: "" });
     expect(html).toContain("Seguidores ainda não lidos");
     expect(html).toContain("Nenhum reel nos últimos 7 dias entre os que a página carregou.");
+  });
+  it("page: a profile with no reel this week shows its latest reels instead of blanks", () => {
+    // big_moneyowner, 07/12: newest reel 29 days old, the rest two months back.
+    const posts = [post(29, 4000), post(60, 1000), post(61, 2000), post(62, 3000), post(63, 5000), post(64, 6000), post(400, 7, { pinned: true })];
+    const data = xrayFromPage(posts, NOW, 10000);
+    expect(data.week).toMatchObject({ span: "last", views: 21000, median: 3500, reach: 0.35 });
+    expect(data.week.reels.map((r) => r.views)).toEqual([6000, 5000, 3000, 2000, 1000, 4000]); // oldest first
+    expect(data).toMatchObject({ typicalSpan: "last", typical: 3500 });
+    expect(data.hits.map((h) => h.views)).toEqual([6000, 5000, 4000]);
+    const html = xrayPanelHTML({ mode: "page", key: "nasa", data, hubUrl: "" });
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    expect(box.querySelectorAll(".fx-bar")).toHaveLength(6);
+    expect(box.querySelectorAll(".fx-hit")).toHaveLength(3);
+    expect(html).toContain("o último saiu em");
+    expect(html).toContain("há 29 dias");
+    expect(html).toContain("Views · últimos 6 reels");
+    expect(html).toContain("Mediana dos últimos reels");
+    expect(html).toContain("Últimos 6 reels que a página carregou");
+    expect(html).not.toContain("Nenhum reel nos últimos 7 dias entre");
   });
   it("page: the follow button says where the save is", () => {
     const data = xrayFromPage([], NOW);
