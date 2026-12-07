@@ -86,8 +86,13 @@ describe("xrayVerdict", () => {
     expect(v.body).toContain("as views ganhas caíram 43%");
     expect(v.body).toContain("renderam 16% mais");
   });
-  it("says there is no history on a page-only profile", () => {
-    expect(xrayVerdict({ followers: null, gained: null, trend: null }, false)).toEqual({ head: "Sem histórico ainda.", body: "Role a grade para ler mais reels." });
+  it("page-only: counts the week's reels, compares it with 30 days, and says when the week is not all loaded", () => {
+    const posts = [post(1, 900), post(2, 1100), post(9, 400), post(10, 500), post(11, 600), post(12, 300), post(13, 200)];
+    const v = xrayVerdict(xrayFromPage(posts, NOW), false);
+    expect(v.head).toBe("2 reels nos últimos 7 dias.");
+    expect(v.body).toBe("O reel típico da semana ficou 100% acima do dos 30 dias."); // 1000 vs 500
+    expect(xrayVerdict(xrayFromPage([post(1, 10)], NOW), false).body).toContain("role a grade");
+    expect(xrayVerdict(xrayFromPage([], NOW), false).head).toBe("Nenhum reel nos últimos 7 dias.");
   });
 });
 
@@ -113,12 +118,29 @@ describe("xrayPanelHTML", () => {
     expect(html).not.toContain("fx-bar");
     expect(html).toContain("depois da segunda leitura");
   });
-  it("page: the follow button and no views chart", () => {
-    const data = xrayFromPage([post(1, 100), post(2, 200)], NOW);
+  it("page: the week's numbers, one bar per reel of the week, the follow button on top", () => {
+    const posts = [post(1, 3000, { likes: 300 }), post(2, 1000), post(3, 1000), post(4, 1000), post(5, 1000), post(9, 1000), post(20, 7, { pinned: true })];
+    const data = xrayFromPage(posts, NOW, 10000);
+    expect(data.week).toMatchObject({ posts: 5, views: 7000, median: 1000, followers: 10000, reach: 0.1, complete: true });
+    expect(data.week.reels.map((r) => r.views)).toEqual([1000, 1000, 1000, 1000, 3000]); // oldest first
     const html = xrayPanelHTML({ mode: "page", key: "nasa", data, hubUrl: "" });
-    expect(html).toContain('data-fx-act="follow"');
-    expect(html).not.toContain("fx-bar");
-    expect(html).toContain("Sem histórico ainda.");
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    expect(box.querySelectorAll(".fx-bar")).toHaveLength(5);
+    expect(box.querySelectorAll(".fx-hotbar")).toHaveLength(1); // 3000 = 3× the typical 1000
+    expect(box.querySelector(".fx-typ")).not.toBeNull();
+    expect(box.querySelector(".fx-top [data-fx-act=follow]")).not.toBeNull();
+    expect(html).toContain("Views · 7 dias");
+    expect(html).toContain("7 mil");
+    expect(html).toContain(">10%<");
+    expect(html).toContain("de 10 mil seguidores");
+    expect(html).toContain("Engajamento · 7 dias");
+    expect(html).not.toContain("fx-miss");
+  });
+  it("page: without followers or reels in the week, it says so instead of a number", () => {
+    const html = xrayPanelHTML({ mode: "page", key: "nasa", data: xrayFromPage([post(9, 100)], NOW), hubUrl: "" });
+    expect(html).toContain("Seguidores ainda não lidos");
+    expect(html).toContain("Nenhum reel nos últimos 7 dias entre os que a página carregou.");
   });
   it("page: the follow button says where the save is", () => {
     const data = xrayFromPage([], NOW);

@@ -16,6 +16,22 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.53.0] — 2026-12-07
+
+### Added
+- **Raio-x em perfil que não acompanhamos: os últimos 7 dias.** No lugar do aviso "o histórico começa quando você acompanha" e dos dois gráficos vazios:
+  - **Views · 7 dias**: soma das views dos reels postados na semana, como estão agora, com quantos reels e o típico da semana.
+  - **Views ÷ seguidores**: o reel típico da semana dividido pelos seguidores do cabeçalho do perfil.
+  - **Engajamento · 7 dias**, com o dos 30 dias embaixo.
+  - **Reels dos últimos 7 dias**: uma barra por reel (clicável), em âmbar a partir de 2× o reel típico, com o reel típico tracejado. A escala para em 4× o típico; um estouro maior aparece cortado, com o número em cima.
+  - A frase do topo diz quantos reels saíram na semana e se o típico da semana ficou acima ou abaixo do dos 30 dias; quando a grade ainda não carregou até 7 dias atrás, pede para rolar.
+  - "Acompanhar perfil" virou um botão no topo do painel.
+
+### Fixed
+- O painel de perfil novo redesenha quando as views chegam (elas vêm um instante depois dos cards); antes só redesenhava quando entravam posts novos.
+
+Visto numa página de teste com as views reais dos 24 reels mais recentes de @wanellopedarwin (curtidas estimadas). Sem prova no Instagram ainda.
+
 ## [1.52.0] — 2026-12-07
 
 ### Added

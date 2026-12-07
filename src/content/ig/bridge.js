@@ -1227,12 +1227,15 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
       if (xrayMemo.sig !== sig) xrayMemo = { sig, view: { mode: "tracked", key, data: res.xray, hubUrl: res.hubUrl || "" } };
       return xrayMemo.view;
     }
-    // Page mode: worked out again when the page loads more posts, or each minute.
-    const sig = `p|${key}|${byId.size}|${follow}|${Math.floor(Date.now() / 60000)}`;
+    // Page mode: worked out again when the page's posts or their numbers change, or each minute.
+    // Views fill in a second after the tiles (enrichment): records changing, not only
+    // arriving, must redraw, hence the views total in the signature.
+    const user = igUsersByName.get(key);
+    const ownerId = user?.userid || spyUserIds.get(key) || null;
+    const posts = spyGridPosts(byId.values(), key, ownerId, new Map(), pkSeconds);
+    const sig = `p|${key}|${posts.length}|${posts.reduce((t, p) => t + (p.views || 0), 0)}|${user?.follower_count ?? ""}|${follow}|${Math.floor(Date.now() / 60000)}`;
     if (xrayMemo.sig !== sig) {
-      const ownerId = igUsersByName.get(key)?.userid || spyUserIds.get(key) || null;
-      const posts = spyGridPosts(byId.values(), key, ownerId, new Map(), pkSeconds);
-      xrayMemo = { sig, view: { mode: "page", key, follow, data: xrayFromPage(posts, Math.floor(Date.now() / 1000)), hubUrl: res.hubUrl || "" } };
+      xrayMemo = { sig, view: { mode: "page", key, follow, data: xrayFromPage(posts, Math.floor(Date.now() / 1000), user?.follower_count), hubUrl: res.hubUrl || "" } };
     }
     return xrayMemo.view;
   }
@@ -3378,9 +3381,11 @@ const xrayEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;
 /**
  * The page-only raio-x from the profile's own posts as spyGridPosts gives them
  * ({ id, code, createdAt (s), mediaType, views, likes, comments, durationS, pinned,
- * paid, thumbUrl }). Same shape as the hub's, without followers or views gained.
+ * paid, thumbUrl }). Same shape as the hub's, without followers or views gained, plus
+ * `week`: the last 7 days' reels as the page shows them now (views, engagement, and
+ * views ÷ `followers`, the count on the profile header) — what any profile can give.
  */
-function xrayFromPage(posts, nowSec) {
+function xrayFromPage(posts, nowSec, followers = null) {
   const within = (p, days) => p.createdAt >= nowSec - days * DAY_S && p.createdAt <= nowSec;
   const counted = posts.filter((p) => p.mediaType === "video" && !p.pinned && Number.isFinite(p.views));
   const base = counted.filter((p) => !p.paid && within(p, 30));
@@ -3409,9 +3414,26 @@ function xrayFromPage(posts, nowSec) {
     const v = spread.filter((p) => new Date((p.createdAt - GMT3_S) * 1000).getUTCHours() === hour).map((p) => p.views);
     return { hour, posts: v.length, median: xrayMedian(v) };
   });
+  const weekReels = counted.filter((p) => within(p, 7)).sort((a, b) => a.createdAt - b.createdAt);
+  const weekMedian = xrayMedian(weekReels.map((p) => p.views));
+  const fol = Number.isFinite(followers) && followers > 0 ? followers : null;
+  const week = {
+    posts: posts.filter((p) => within(p, 7)).length,
+    reels: weekReels.map((p) => ({
+      id: p.id, code: p.code, createdAt: p.createdAt, views: p.views,
+      engagement: xrayEngagement(p), multiple: xrayMultiple(p.views, typical),
+    })),
+    views: weekReels.reduce((sum, p) => sum + p.views, 0),
+    median: weekMedian,
+    engagement: xrayMedian(weekReels.map(xrayEngagement).filter((e) => e != null)),
+    followers: fol,
+    reach: weekMedian != null && fol ? weekMedian / fol : null,
+    // The grid loaded back past 7 days ago (a pinned post can be old: it does not count).
+    complete: posts.some((p) => !p.pinned && p.createdAt < nowSec - 7 * DAY_S),
+  };
   return {
     at: nowSec * 1000, followers: null, gained: null, typical, engagement,
-    perWeek: recent ? recent / (30 / 7) : null, trend, hits, durations, hours, bench: [], videos: counted.length,
+    perWeek: recent ? recent / (30 / 7) : null, trend, hits, durations, hours, bench: [], videos: counted.length, week,
   };
 }
 
@@ -3431,8 +3453,15 @@ function xrayVerdict(data, tracked) {
   if (gPct != null) parts.push(`as views ganhas ${gPct >= 0 ? "subiram" : "caíram"} ${Math.abs(gPct)}% contra a semana anterior`);
   if (tPct != null) parts.push(`os 10 reels mais recentes renderam ${Math.abs(tPct)}% ${tPct >= 0 ? "mais" : "menos"} que os 10 anteriores`);
   let head;
-  if (!tracked) head = "Sem histórico ainda.";
-  else {
+  if (!tracked) {
+    const w = data.week;
+    const n = w ? w.reels.length : 0;
+    head = n ? `${n} ${n > 1 ? "reels" : "reel"} nos últimos 7 dias.` : "Nenhum reel nos últimos 7 dias.";
+    const wPct = w && w.median != null && data.typical ? xrayPct(w.median, data.typical) : null;
+    if (wPct != null) parts.unshift(Math.abs(wPct) < 5 ? "o reel típico da semana ficou igual ao dos 30 dias"
+      : `o reel típico da semana ficou ${Math.abs(wPct)}% ${wPct >= 0 ? "acima" : "abaixo"} do dos 30 dias`);
+    if (w && !w.complete) parts.push("a página ainda não carregou a semana inteira: role a grade");
+  } else {
     const fol = fDelta == null ? null : fDelta > 0 ? "Seguidores em alta" : fDelta < 0 ? "Perdendo seguidores" : "Seguidores parados";
     head = fol && reels ? `${fol}, ${reels}.` : fol ? `${fol}.` : reels ? `${reels[0].toUpperCase()}${reels.slice(1)}.` : "Poucas leituras ainda.";
   }
@@ -3497,6 +3526,43 @@ function xrayFollowersSvg(series) {
   return s + "</svg>";
 }
 
+// One bar per reel of the week, oldest first, with the account's typical reel as a line.
+function xrayWeekSvg(reels, typical) {
+  const W = 960, H = 170, L = 44, B = 22, T = 18, n = reels.length;
+  const slot = (W - L) / Math.max(n, 12), x0 = L + (W - L - slot * n) / 2, bw = Math.min(slot - 6, 46);
+  // A 100× hit would flatten every other bar: the scale stops at 4× the typical reel
+  // and a taller bar is cut, with its number on top.
+  const ref = typical || xrayMedian(reels.map((r) => r.views)) || 1;
+  const max = xrayNiceTop(Math.max(1, Math.min(Math.max(...reels.map((r) => r.views)), ref * 4)));
+  const y = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
+  const base = y(0);
+  let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Views dos reels dos últimos 7 dias">`;
+  let lastDay = "";
+  for (let i = 0; i <= 3; i++) {
+    const t = (max / 3) * i;
+    s += `<line class="fx-gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 7}" y="${y(t) + 3.5}" text-anchor="end">${t ? fmtXrayCount(t) : "0"}</text>`;
+  }
+  reels.forEach((r, i) => {
+    const cx = x0 + slot * i + slot / 2, x = cx - bw / 2;
+    const top = Math.min(y(r.views), base - 1), rad = Math.min(4, (base - top) / 2);
+    const at = new Date((r.createdAt - GMT3_S) * 1000).toISOString();
+    const when = `${xrayDm(at.slice(0, 10))} ${Number(at.slice(11, 13))}h`;
+    const tip = [`${when} · ${fmtXrayCount(r.views)} views`, r.multiple != null ? `${fmtMultiple(r.multiple)} o típico` : null,
+      r.engagement > 0 ? `1 em cada ${Math.round(100 / r.engagement)} reage` : null].filter(Boolean).join(" · ");
+    const cut = r.views > max;
+    s += `<a href="https://www.instagram.com/reel/${encodeURIComponent(r.code || "")}/"><path class="fx-bar${r.multiple >= 2 ? " fx-hotbar" : ""}" d="M${x} ${base}V${top + rad}q0-${rad} ${rad}-${rad}h${bw - 2 * rad}q${rad} 0 ${rad} ${rad}V${base}z"><title>${tip}</title></path></a>`;
+    if (cut) s += `<path class="fx-cut" d="M${x - 1} ${top + 14}l${bw + 2} -5M${x - 1} ${top + 19}l${bw + 2} -5"/>`;
+    if (n <= 14 || cut) s += `<text x="${cx}" y="${top - 5}" text-anchor="middle" class="fx-lab">${fmtXrayCount(r.views)}</text>`;
+    const day = at.slice(0, 10);
+    if (day !== lastDay) s += `<text x="${cx}" y="${base + 14}" text-anchor="middle">${xrayDm(day)}</text>`;
+    lastDay = day;
+  });
+  if (typical) {
+    s += `<line class="fx-typ" x1="${L}" x2="${W}" y1="${y(typical)}" y2="${y(typical)}"/>`;
+  }
+  return s + "</svg>";
+}
+
 const XRAY_FOLLOW = {
   idle: ["Acompanhar perfil", false],
   saving: ["Salvando…", true],
@@ -3522,7 +3588,7 @@ function xrayPanelHTML(view) {
   const bench = Object.fromEntries((data.bench || []).map((m) => [m.key, m]));
   const niche = (m) => (m ? `${m.percentile >= 50 ? "Acima" : "Abaixo"} de ${m.percentile >= 50 ? m.percentile : 100 - m.percentile}% do nicho` : "");
   const v = xrayVerdict(data, tracked);
-  const meta = tracked ? "Acompanhado · números do Hub" : `Só o que esta página carregou · ${data.videos} reels`;
+  const meta = tracked ? "Acompanhado · números do Hub" : `Só o que esta página carregou · ${data.videos} reels · sem histórico`;
 
   let tiles = "";
   if (tracked) {
@@ -3535,22 +3601,29 @@ function xrayPanelHTML(view) {
     const fPct = fd != null ? xrayPct(f.now, f.weekAgo) : null;
     tiles += `<div class="fx-tile"><h3>Seguidores</h3><div class="fx-n">${f && f.now != null ? xrayInt(f.now) : "—"} ${fPct != null ? xrayDelta(fd >= 0, `${fPct >= 0 ? "+" : "−"}${Math.abs(fPct)}%`) : ""}</div><p>${fd != null ? `${fd >= 0 ? "+" : "−"}${xrayInt(Math.abs(fd))} em 7 dias` : "Sem a leitura de 7 dias atrás"}</p></div>`;
   } else {
-    tiles += `<div class="fx-tile fx-empty"><div><h3>Views ganhas e seguidores por dia</h3><div class="fx-n">O histórico começa quando você acompanha este perfil. Os primeiros números aparecem amanhã.</div></div>${xrayFollowButton(view.follow)}</div>`;
+    const w = data.week;
+    const n = w.reels.length;
+    tiles += `<div class="fx-tile" title="Soma das views dos reels postados nos últimos 7 dias, como estão agora"><h3>Views · 7 dias</h3><div class="fx-n">${n ? fmtXrayCount(w.views) : "—"}</div><p>${n ? `${n} ${n > 1 ? "reels" : "reel"} · típico ${fmtXrayCount(w.median)}` : "Nenhum reel na semana"}</p></div>`;
+    const r = w.reach;
+    tiles += `<div class="fx-tile" title="Reel típico da semana ÷ seguidores: quanto do próprio público um reel alcança"><h3>Views ÷ seguidores</h3><div class="fx-n">${r != null ? (r >= 1 ? fmtMultiple(r) : `${Math.round(r * 100)}%`) : "—"}</div><p>${w.followers ? `de ${fmtXrayCount(w.followers)} seguidores` : "Seguidores ainda não lidos"}</p></div>`;
   }
   const typ = data.typical;
   tiles += `<div class="fx-tile" title="Metade dos reels fica acima, metade abaixo. O selo × na grade compara cada reel com este número.${bench.medianViews ? ` No nicho: ${fmtXrayCount(bench.medianViews.nicheMedian)} views.` : ""}"><h3>Reel típico</h3><div class="fx-n">${typ != null ? `${fmtXrayCount(typ)} <small>views</small>` : "—"}</div><p>${typ != null ? niche(bench.medianViews) || "Mediana de 30 dias" : `Menos de ${XRAY_MIN_VIDEOS} reels em 30 dias`}</p></div>`;
-  const er = data.engagement;
-  tiles += `<div class="fx-tile" title="(curtidas + comentários) ÷ views, no reel típico"><h3>Engajamento</h3><div class="fx-n">${er != null ? `${er.toFixed(1).replace(".", ",")}%` : "—"}</div><p>${er > 0 ? `1 em cada ${Math.round(100 / er)} reage` : "Poucos reels com curtidas"}</p></div>`;
+  const weekEr = !tracked && data.week.engagement != null;
+  const er = weekEr ? data.week.engagement : data.engagement;
+  const pctTxt = (x) => `${x.toFixed(1).replace(".", ",")}%`;
+  const erNote = er > 0 ? `1 em cada ${Math.round(100 / er)} reage` : "Poucos reels com curtidas";
+  tiles += `<div class="fx-tile" title="(curtidas + comentários) ÷ views, mediana dos reels${weekEr ? " dos últimos 7 dias" : ""}. ${erNote}."><h3>Engajamento${weekEr ? " · 7 dias" : ""}</h3><div class="fx-n">${er != null ? pctTxt(er) : "—"}</div><p>${weekEr && data.engagement != null ? `30 dias: ${pctTxt(data.engagement)}` : erNote}</p></div>`;
   const pw = data.perWeek;
   tiles += `<div class="fx-tile" title="Posts por semana nos últimos 30 dias${bench.postsPerWeek ? `. No nicho: ${Math.round(bench.postsPerWeek.nicheMedian)} por semana` : ""}"><h3>Ritmo</h3><div class="fx-n">${pw != null ? `${pw < 10 ? pw.toFixed(1).replace(".", ",").replace(",0", "") : Math.round(pw)} <small>posts/semana</small>` : "—"}</div><p>${niche(bench.postsPerWeek) || "Últimos 30 dias"}</p></div>`;
 
-  const c1 = tracked && data.gained
+  const c1 = data.gained
     ? xrayGainedSvg(data.gained)
-    : `<div class="fx-empty-ch">${tracked ? "Aparece depois da segunda leitura: o Hub precisa ver o mesmo reel em dois dias para saber quanto ele cresceu." : "Só para perfis acompanhados."}</div>`;
+    : `<div class="fx-empty-ch">Aparece depois da segunda leitura: o Hub precisa ver o mesmo reel em dois dias para saber quanto ele cresceu.</div>`;
   const series = data.followers?.series || [];
-  const c2 = tracked && series.length >= 2
+  const c2 = series.length >= 2
     ? xrayFollowersSvg(series)
-    : `<div class="fx-empty-ch">${tracked ? "Um ponto por dia; a linha aparece com duas leituras." : "Um ponto por dia a partir de quando você acompanha."}</div>`;
+    : `<div class="fx-empty-ch">Um ponto por dia; a linha aparece com duas leituras.</div>`;
 
   const hits = data.hits.length
     ? data.hits.map((h) => {
@@ -3578,16 +3651,22 @@ function xrayPanelHTML(view) {
   }).join("");
   const hrNote = hbest ? `Melhor hora: <b>${hbest.hour}h</b> (${hbest.posts} reels, típico de ${fmtXrayCount(hbest.median)} views). Horário de Brasília.` : "Poucos reels por hora para comparar.";
 
-  const foot = tracked ? "Reel típico e × contados pelo Hub" : "Role a grade para ler mais reels";
+  const foot = tracked ? "Reel típico e × contados pelo Hub"
+    : data.week.complete ? "Views como estão agora · role a grade para ler mais reels" : "A semana ainda não carregou inteira · role a grade";
+  const charts = tracked
+    ? `<div class="fx-row2"><div class="fx-card"><h4>Views ganhas por dia <span>${data.gained ? `${data.gained.days.length} dias` : ""}</span></h4>${c1}</div>`
+      + `<div class="fx-card"><h4>Seguidores <span>${series.length >= 2 ? `${series.length} leituras` : ""}</span></h4>${c2}</div></div>`
+    : `<div class="fx-card"><h4>Reels dos últimos 7 dias <span>views de cada um${data.typical ? ` · tracejado = reel típico (${fmtXrayCount(data.typical)})` : ""}</span></h4>${data.week.reels.length
+      ? xrayWeekSvg(data.week.reels, data.typical)
+      : `<div class="fx-empty-ch">Nenhum reel nos últimos 7 dias entre os que a página carregou.</div>`}</div>`;
   const hub = view.hubUrl ? `<a href="${xrayEsc(view.hubUrl.replace(/\/+$/, ""))}/#spy/perfis" target="_blank" rel="noopener">Abrir no Hub ↗</a>` : "";
 
   return `<div class="fx-top"><span class="fx-mark"><i></i>Raio-x do perfil</span><span class="fx-meta">${meta}</span><span class="fx-sp"></span>`
+    + (tracked ? "" : xrayFollowButton(view.follow))
     + `<button type="button" class="fx-ic" data-fx-act="min" title="Recolher / abrir os gráficos" aria-label="Recolher / abrir os gráficos"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>`
     + `<div class="fx-verdict"><b>${v.head}</b><span>${v.body}</span></div>`
     + `<div class="fx-tiles">${tiles}</div>`
-    + `<div class="fx-more"><div class="fx-row2">`
-    + `<div class="fx-card"><h4>Views ganhas por dia <span>${tracked && data.gained ? `${data.gained.days.length} dias` : ""}</span></h4>${c1}</div>`
-    + `<div class="fx-card"><h4>Seguidores <span>${tracked && series.length >= 2 ? `${series.length} leituras` : ""}</span></h4>${c2}</div></div>`
+    + `<div class="fx-more">${charts}`
     + `<div class="fx-row3"><div class="fx-card"><h4>Estouros da semana <span>views ÷ reel típico</span></h4><div class="fx-hits">${hits}</div></div>`
     + `<div class="fx-card"><h4>Duração que rende <span>views do reel típico</span></h4><div class="fx-durs">${durs}</div><p class="fx-note">${durNote}</p></div>`
     + `<div class="fx-card"><h4>Hora da postagem <span>views do reel típico</span></h4><div class="fx-hrs">${hrs}</div><div class="fx-hrs-ax"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div><p class="fx-note">${hrNote}</p></div>`
@@ -3643,7 +3722,12 @@ const XRAY_CSS = `
 #${XRAY_ID} .fx-gl{stroke:rgb(255 255 255/.07);stroke-width:1}
 #${XRAY_ID} .fx-bar{fill:var(--fx-mark)}
 #${XRAY_ID} .fx-bar.fx-dim{opacity:.45}
+#${XRAY_ID} .fx-bar.fx-hotbar{fill:#cf8f2e}
+#${XRAY_ID} .fx-cut{stroke:#222936;stroke-width:3;fill:none}
+#${XRAY_ID} .fx-typ{stroke:rgb(255 255 255/.5);stroke-width:1;stroke-dasharray:4 4}
+#${XRAY_ID} .fx-top .fx-pri{margin-top:0;height:26px}
 #${XRAY_ID} .fx-bar:hover{fill:#74bfe6;opacity:1}
+#${XRAY_ID} .fx-bar.fx-hotbar:hover{fill:#e0a548}
 #${XRAY_ID} .fx-miss{fill:none;stroke:rgb(255 255 255/.22);stroke-dasharray:2 3}
 #${XRAY_ID} .fx-ln{fill:none;stroke:var(--fx-mark);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 #${XRAY_ID} .fx-ar{fill:var(--fx-mark);opacity:.12}
