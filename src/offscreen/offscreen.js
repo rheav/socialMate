@@ -9,6 +9,8 @@
 
 // @private
 import { get as idbGet, set as idbSet } from "idb-keyval";
+import { postStt } from "@/lib/syncClient.js";
+import { assemblyTranscript, encodeWav } from "@/lib/sttEngine.js";
 // @end-private
 import { serialQueue } from "../lib/serialQueue.js";
 import { createVoiceSeparator } from "./voiceSeparation.js";
@@ -207,7 +209,28 @@ async function fetchAudioPCM(url, maxSeconds, maxBytes, onBytes) {
 
 // cleanChunks lives in lib/transcriptJobs.js (tested there).
 
-async function transcribeFromAudioUrl(audioUrl, language, videoId, repetitionPenalty) {
+// @private
+// AssemblyAI through the hub (lib/sttEngine.js): same PCM, sent as WAV. The hub
+// answers only when AssemblyAI is done, so the bar holds at the start of the infer
+// phase and a heartbeat keeps the background's stall watchdog fed meanwhile.
+let sttAbort = null;
+const STT_HEARTBEAT_MS = 15000;
+async function transcribeViaHub(audio, { hub, language }) {
+  sttAbort = new AbortController();
+  emitTxProgress("infer", 0, { force: true });
+  const beat = setInterval(() => emitTxProgress("infer", 0, { force: true }), STT_HEARTBEAT_MS);
+  try {
+    const res = await postStt(hub, encodeWav(audio), language, { signal: sttAbort.signal });
+    emitTxProgress("infer", 1, { force: true });
+    return { ...assemblyTranscript(res), source: "assemblyai" };
+  } finally {
+    clearInterval(beat);
+    sttAbort = null;
+  }
+}
+// @end-private
+
+async function transcribeFromAudioUrl(audioUrl, language, videoId, repetitionPenalty, stt) {
   txJobVideoId = videoId || null;
   txLastPct = -1;
   txLastSentAt = 0;
@@ -218,6 +241,9 @@ async function transcribeFromAudioUrl(audioUrl, language, videoId, repetitionPen
       emitTxProgress("fetch", loaded / total),
     ); // decode on the offscreen main thread (brief)
     emitTxProgress("decode", 1, { force: true }); // decodeAudioData has no progress of its own
+    // @private
+    if (stt) return await transcribeViaHub(audio, stt);
+    // @end-private
     const res = await workerTranscribe(audio, language, repetitionPenalty); // heavy inference on the worker thread
     if (!res.ok) throw new Error(res.error || "Transcription failed");
     emitTxProgress("infer", 1, { force: true });
@@ -543,7 +569,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.action === "transcribeFromAudioUrl") {
-    job(sendResponse, () => transcribeFromAudioUrl(msg.audioUrl, msg.language, msg.videoId, msg.repetitionPenalty));
+    job(sendResponse, () => transcribeFromAudioUrl(msg.audioUrl, msg.language, msg.videoId, msg.repetitionPenalty, msg.stt));
     return true;
   }
 
@@ -562,6 +588,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // spawns a fresh one. Without it the zombie job kept a core busy and held
   // inFlight above zero, blocking the idle release for minutes.
   if (msg.action === "abortTranscription") {
+    // @private
+    sttAbort?.abort();
+    // @end-private
     try {
       if (txWorker) {
         txWorker.terminate();

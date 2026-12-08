@@ -177,5 +177,55 @@ describe("the analysis' transcription", () => {
     vi.unstubAllGlobals();
     vi.stubGlobal("chrome", chromeStub());
   });
+
+  describe("with the engine picked in Opções → Transcrição", () => {
+    const sent = [];
+    const hubAnswer = {
+      success: true, source: "assemblyai", text: "Keep going.", language: "en",
+      chunks: [{ text: "Keep going.", timestamp: [0, 1.2] }],
+      words: [{ text: "Keep", start: 0, end: 0.5, confidence: 0.99 }, { text: "going.", start: 0.5, end: 1.2, confidence: 0.97 }],
+    };
+    const whisperAnswer = { success: true, text: "Keep going.", chunks: [{ text: "Keep going.", timestamp: [0, 1.2] }] };
+    const stubOffscreen = (answer) => {
+      sent.length = 0;
+      chrome.runtime.sendMessage = async (msg) => {
+        sent.push(msg);
+        return msg.action === "transcribeFromAudioUrl" ? answer : undefined;
+      };
+    };
+    const run = (code) => transcribeForAnalysis({ code, mediaUrl: "https://cdn/v.mp4", durationS: 5, caption: null });
+
+    it("defaults to AssemblyAI through the hub when the hub is set up, and files its words", async () => {
+      data.fbw_sync = { enabled: true, url: "https://hub.test", token: "tok" };
+      stubOffscreen(hubAnswer);
+      const out = await run("AAI1");
+      expect(sent[0].stt).toEqual({ hub: { enabled: true, url: "https://hub.test", token: "tok" }, language: "en" });
+      expect(out).toMatchObject({ status: "done", text: "Keep going.", source: "assemblyai" });
+      expect(transcripts().AAI1).toMatchObject({
+        status: "done", source: "assemblyai", language: "en", repetitionPenalty: null,
+        chunks: hubAnswer.chunks, words: hubAnswer.words,
+      });
+    });
+
+    it("runs Whisper (no hub in the message) when Whisper is picked, dropping an earlier run's words", async () => {
+      data.fbw_sync = { enabled: true, url: "https://hub.test", token: "tok" };
+      data.fbw_stt_engine = "whisper";
+      data.fbw_transcripts = { W1: { videoId: "W1", status: "error", source: "assemblyai", words: [{ text: "x", start: 0, end: 1 }], updatedAt: Date.now() } };
+      stubOffscreen(whisperAnswer);
+      await run("W1");
+      expect(sent[0].stt).toBeUndefined();
+      expect(transcripts().W1).toMatchObject({ status: "done", source: "whisper", text: "Keep going.", language: "en" });
+      expect(transcripts().W1.words).toBeNull();
+    });
+
+    it("fails with the reason, never falling back to Whisper, when AssemblyAI is picked with no hub", async () => {
+      data.fbw_stt_engine = "assemblyai";
+      stubOffscreen(whisperAnswer);
+      const out = await run("NOHUB");
+      expect(out).toEqual({ status: "failed" });
+      expect(sent.some((m) => m.action === "transcribeFromAudioUrl")).toBe(false);
+      expect(transcripts().NOHUB).toMatchObject({ status: "error", error: expect.stringMatching(/AssemblyAI precisa do hub/) });
+    });
+  });
 });
 // @end-private

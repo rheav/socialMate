@@ -45,6 +45,7 @@ import {
 } from "./lib/syncClient.js";
 import { SYNC_QUEUE_KEY, SYNC_STATE_KEY, isSyncReady, pingSync, postSync } from "./lib/syncClient.js";
 import { FONTES_BASE, FONTES_BASE_KEY, sendToFontes } from "./background/fontes.js";
+import { STT_ENGINE_KEY, resolveSttEngine } from "./lib/sttEngine.js";
 // @end-private
 // @public
 // No server in this build: the Spy's hub runs in this worker (hub-local/, sql.js + IndexedDB).
@@ -1194,15 +1195,32 @@ function callOffscreen(message) {
   return chrome.runtime.sendMessage({ ...message, target: "offscreen" });
 }
 
-export function offscreenTranscribeMessage(videoId, audioUrl, language, repetitionPenalty = 1) {
+// `stt` (private build): the hub to send the audio to for AssemblyAI; absent = Whisper.
+export function offscreenTranscribeMessage(videoId, audioUrl, language, repetitionPenalty = 1, stt = null) {
   return {
     action: "transcribeFromAudioUrl",
     videoId,
     audioUrl,
     language: whisperTranscriptLanguage(language),
     repetitionPenalty,
+    ...(stt ? { stt } : {}),
   };
 }
+
+// @private
+// The engine for a job (lib/sttEngine.js), read when the job starts. null = Whisper;
+// for AssemblyAI, the hub the offscreen sends the WAV to and the language to ask
+// for (null = "auto": AssemblyAI detects it instead of our caption guess).
+// No fallback: AssemblyAI picked with no hub is the job's error, not a Whisper run.
+async function sttRequest(language, languageAuto) {
+  const stored = (await chrome.storage.local.get(STT_ENGINE_KEY))[STT_ENGINE_KEY];
+  const hub = await readSyncSettings();
+  if (resolveSttEngine(stored, isSyncConfigured(hub)) !== "assemblyai") return null;
+  if (!isSyncConfigured(hub))
+    throw new Error("AssemblyAI precisa do hub configurado (Opções → Acervo), ou troque o motor para Whisper local em Opções → Transcrição");
+  return { hub, language: languageAuto ? null : whisperTranscriptLanguage(language) };
+}
+// @end-private
 
 // ---- job runners ----
 // Parse a WebVTT caption file → { text, chunks:[{timestamp:[start,end], text}] }.
@@ -1348,9 +1366,9 @@ async function runTranscription(videoId, tabId, meta = {}) {
         id,
         {
           status: "done", source: "caption", language: captionLang,
-          languageAuto: null, repetitionPenalty: null, text, chunks,
+          languageAuto: null, repetitionPenalty: null, words: null, text, chunks,
         },
-        { clear: ["language", "languageAuto", "repetitionPenalty"] },
+        { clear: ["language", "languageAuto", "repetitionPenalty", "words"] },
       );
       refreshSavedTranscript(id, saved).catch(() => {});
       notifyTab(tabId, { type: "FBW_TRANSCRIBE_RESULT", videoId: id, success: true, text: saved.text, chunks: saved.chunks });
@@ -1427,6 +1445,12 @@ async function runTranscription(videoId, tabId, meta = {}) {
       // setting in force.
       const repetitionPenalty = txPenaltyValue(await readStoredTxPenalty());
       try {
+        // @private
+        const stt = await sttRequest(language, languageAuto);
+        // @end-private
+        // @public
+        const stt = null;
+        // @end-public
         await ensureOffscreen();
         // Losing the watchdog used to leave Whisper running: the zombie job kept a
         // core busy, its late reply was dropped, and `inFlight` stayed above zero so
@@ -1435,7 +1459,7 @@ async function runTranscription(videoId, tabId, meta = {}) {
         // THIS job with it.
         const res = await whisperWithWatchdog(
           id,
-          offscreenTranscribeMessage(id, audioUrl, language, repetitionPenalty),
+          offscreenTranscribeMessage(id, audioUrl, language, repetitionPenalty, stt),
           meta.durationS ?? meta.durationHint,
         ).catch(async (e) => {
           await callOffscreen({ action: "abortTranscription" }).catch(() => {});
@@ -1443,18 +1467,23 @@ async function runTranscription(videoId, tabId, meta = {}) {
         });
         if (!res?.success) throw new Error(res?.error || "Transcription failed");
         // `text` cleared, not merged: a run that heard no speech must say so,
-        // not leave a previous run's text standing under the new language.
+        // not leave a previous run's text standing under the new language. The
+        // engine's own fields are cleared too, so a re-run with the other engine
+        // never keeps the first one's words, language or penalty.
+        const engineFields =
+          res.source === "assemblyai"
+            ? { source: "assemblyai", language: res.language ?? null, repetitionPenalty: null, words: res.words || [] }
+            : { source: "whisper", language, repetitionPenalty, words: null };
         const saved = await putTranscript(
           id,
           {
             status: "done",
-            language,
             languageAuto,
-            repetitionPenalty,
+            ...engineFields,
             text: res.text || "",
             chunks: res.chunks || [],
           },
-          { clear: ["text"] },
+          { clear: ["text", "words", "language", "repetitionPenalty"] },
         );
         refreshSavedTranscript(id, saved).catch(() => {});
         notifyTab(tabId, {

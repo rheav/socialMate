@@ -16,6 +16,14 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [Unreleased]
+
+### Added
+- **AssemblyAI transcription (private build).** Opções → Transcrição has a new picker, **Motor: AssemblyAI | Whisper local**. With nothing picked, AssemblyAI is used when the hub is configured (Acervo) and Whisper when it is not. With AssemblyAI the offscreen document decodes the audio as before (16 kHz mono), sends it as WAV to the hub (`POST /api/sync/stt` with the hub token; the AssemblyAI key stays on the server) and files the transcript in the same shape (`text`, `chunks`) plus `words` and `source: "assemblyai"`. Same queue and watchdog (a heartbeat every 15 s while the hub works); the bar holds at the start of the transcribe phase until the result lands. "Automático" lets AssemblyAI detect the language. No fallback: when AssemblyAI fails (or is picked with no hub) the card shows the error, and the engine can be switched. The hub's analysis collection uses the same engine; TikTok's own captions still come first. The whisper-base model stays in the package.
+- The public build has no picker and stays on Whisper, with no hub call.
+
+Not checked live yet: needs the hub's `/api/sync/stt` deployed.
+
 ## [1.53.5] — 2026-12-07
 
 ### Fixed

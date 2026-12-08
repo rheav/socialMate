@@ -138,3 +138,33 @@ export function postSpy(settings, body, fetchImpl = fetch) {
   );
 }
 
+
+/**
+ * Transcribe a WAV through the hub, which holds the AssemblyAI key (lib/sttEngine.js).
+ * `language` is "pt" | "en" | "es", or null to let AssemblyAI detect it. Answers the
+ * hub's `{ text, words, chunks, language, source }`; an HTTP error throws with the
+ * hub's own `{ error }` message, so the card says what went wrong.
+ */
+export async function postStt(settings, wav, language, { signal, fetchImpl = fetch } = {}) {
+  const s = syncSettings(settings);
+  const q = language ? `?language=${encodeURIComponent(language)}` : "";
+  const r = await fetchImpl(`${s.url}/api/sync/stt${q}`, {
+    method: "POST",
+    headers: { [SYNC_HEADER]: s.token, "Content-Type": "audio/wav" },
+    body: wav,
+    signal,
+  });
+  let json = null;
+  try {
+    json = await r.json();
+  } catch {
+    json = null;
+  }
+  if (!r.ok) {
+    const err = new Error(`AssemblyAI: ${json?.error || `hub HTTP ${r.status}`}`);
+    err.status = r.status;
+    throw err;
+  }
+  if (!json) throw new Error("AssemblyAI: resposta inválida do hub");
+  return json;
+}

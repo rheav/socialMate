@@ -7,8 +7,10 @@ import useStoredFlag from "@/lib/useStoredFlag";
 import { useSpyPrefs } from "@/lib/useSpy";
 import { IG_SPY_LIMIT, IG_SPY_LIMIT_MAX } from "@/lib/spyStore";
 // @private
-import { Cloud } from "lucide-react";
+import { Cloud, Cpu } from "lucide-react";
 import { useSyncSettings } from "@/lib/useSyncSettings";
+import { isSyncConfigured } from "@/lib/syncClient";
+import { STT_ENGINE_KEY, resolveSttEngine } from "@/lib/sttEngine";
 import { useIgDestinations } from "@/lib/useIgDestinations";
 // @end-private
 import {
@@ -169,6 +171,9 @@ export default function OptionsModal({ open, onClose, prefs, setPrefs, theme, se
               <span className="text-sm text-foreground">Idioma padrão</span>
               <TxLanguageChoice />
             </div>
+            {/* @private */}
+            <TxEngineSetting />
+            {/* @end-private */}
             <TxPenaltySetting />
           </Section>
         </div>
@@ -465,6 +470,52 @@ function TxPenaltySetting() {
     </>
   );
 }
+
+// @private
+// Which engine transcribes (lib/sttEngine.js), read by the background when each
+// job starts. Unset follows the hub: AssemblyAI when it is configured, Whisper
+// otherwise. Picking AssemblyAI with no hub makes the next job fail with that
+// reason; it never falls back to Whisper by itself.
+function TxEngineSetting() {
+  const { settings, ready } = useSyncSettings();
+  const [stored, setStored] = useState(undefined);
+  useEffect(() => {
+    if (typeof chrome === "undefined" || !chrome?.storage?.local) return;
+    chrome.storage.local.get(STT_ENGINE_KEY).then((r) => setStored(r[STT_ENGINE_KEY] ?? null)).catch(() => {});
+    const onCh = (c, area) => {
+      if (area === "local" && STT_ENGINE_KEY in c) setStored(c[STT_ENGINE_KEY].newValue ?? null);
+    };
+    chrome.storage.onChanged?.addListener(onCh);
+    return () => chrome.storage.onChanged?.removeListener(onCh);
+  }, []);
+  if (!ready || stored === undefined) return null;
+  const hub = isSyncConfigured(settings);
+  const engine = resolveSttEngine(stored, hub);
+  const pick = (v) => chrome.storage.local.set({ [STT_ENGINE_KEY]: v }).then(() => setStored(v));
+  return (
+    <div className="py-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-foreground">Motor</span>
+        <Choice
+          value={engine}
+          onChange={pick}
+          options={[
+            { value: "assemblyai", label: "AssemblyAI", Icon: Cloud },
+            { value: "whisper", label: "Whisper local", Icon: Cpu },
+          ]}
+        />
+      </div>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+        {engine === "assemblyai"
+          ? hub
+            ? "O áudio vai ao hub, que transcreve com a AssemblyAI. Se falhar, o erro aparece no card; troque para Whisper local se quiser."
+            : "A AssemblyAI passa pelo hub, que não está configurado (Acervo): as transcrições vão falhar até configurar ou trocar para Whisper local."
+          : "Whisper roda neste computador, sem enviar o áudio para fora."}
+      </p>
+    </div>
+  );
+}
+// @end-private
 
 // @public
 // ---- Spy ----
