@@ -364,7 +364,12 @@ export function xrayPanelHTML(view) {
       : `<div class="fx-empty-ch">Nenhum reel nos últimos 7 dias entre os que a página carregou.</div>`}</div>`;
   const hub = view.hubUrl ? `<a href="${xrayEsc(view.hubUrl.replace(/\/+$/, ""))}/#spy/perfis" target="_blank" rel="noopener">Abrir no Hub ↗</a>` : "";
 
-  return `<div class="fx-top"><span class="fx-mark"><i></i>Raio-x do perfil</span><span class="fx-meta">${meta}</span><span class="fx-sp"></span>`
+  // The Hub's colour leak (shell.css .sb-light): the biggest reel's cover behind the panel.
+  // A 32×40 canvas painted once in syncXrayPanel and stretched: no CSS filter on the page.
+  const lit = (data.hits || []).find((h) => h.thumb);
+  const light = lit ? `<canvas class="fx-light" width="32" height="40" data-src="${xrayEsc(lit.thumb)}" aria-hidden="true"></canvas>` : "";
+
+  return `${light}<div class="fx-top"><span class="fx-mark"><i></i>Raio-x do perfil</span><span class="fx-meta">${meta}</span><span class="fx-sp"></span>`
     + (tracked ? "" : xrayFollowButton(view.follow))
     + `<button type="button" class="fx-ic" data-fx-act="min" title="Recolher / abrir os gráficos" aria-label="Recolher / abrir os gráficos"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>`
     + `<div class="fx-verdict"><b>${v.head}</b><span>${v.body}</span></div>`
@@ -378,46 +383,57 @@ export function xrayPanelHTML(view) {
 
 export const XRAY_CSS = `
 #${XRAY_ID}{--fx-sky:#8ecae6;--fx-good:#b2dba4;--fx-amber:#f2cf94;--fx-bad:#f0a8a0;--fx-ink:#232833;--fx-fg:#eceff4;--fx-soft:#c3cbda;--fx-muted:#aeb9cd;--fx-mark:#4fa8d8;
-  position:relative;box-sizing:border-box;margin:4px 0 16px;padding:14px 14px 12px;border-radius:18px;color:var(--fx-fg);text-align:left;
+  --fx-serif:"Charter","Iowan Old Style","Palatino",Georgia,serif;--fx-card:color-mix(in oklab,#222936 80%,transparent);--fx-line:rgb(255 255 255/.09);
+  --fx-sheen:linear-gradient(162deg,rgb(255 255 255/.055),transparent 28%,transparent 74%,rgb(255 255 255/.028));
+  --fx-edge:inset 0 1px 0 rgb(255 255 255/.11),inset 0 -1px 0 rgb(0 0 0/.32),0 16px 34px -22px rgb(0 0 0/.65);
+  --fx-metal:linear-gradient(180deg,rgb(255 255 255/.13),rgb(255 255 255/.05));
+  --fx-metal-edge:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px rgb(255 255 255/.06),0 4px 10px -6px rgb(0 0 0/.6);
+  position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;margin:4px 0 16px;padding:14px 14px 12px;border-radius:18px;color:var(--fx-fg);text-align:left;
   font:500 12.5px/1.4 "Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  background:linear-gradient(162deg,rgb(255 255 255/.055),transparent 28%,transparent 74%,rgb(255 255 255/.028)),#222936;
-  box-shadow:inset 0 0 0 1px rgb(255 255 255/.12),inset 0 1px 0 rgb(255 255 255/.11),inset 0 -1px 0 rgb(0 0 0/.32),0 16px 34px -22px rgb(0 0 0/.65)}
+  background:#12151d;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255/.07),inset 0 1px 0 rgb(255 255 255/.14),inset 0 -1px 0 rgb(0 0 0/.5),0 18px 40px -18px rgb(0 0 0/.7)}
+#${XRAY_ID}::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(162deg,rgb(255 255 255/.07),transparent 26%,transparent 72%,rgb(255 255 255/.035)),
+    repeating-linear-gradient(90deg,rgb(255 255 255/.012) 0 1px,transparent 1px 3px),
+    radial-gradient(120% 75% at 35% 18%,transparent 30%,rgb(10 12 18/.78))}
+#${XRAY_ID} .fx-light{position:absolute;left:-14%;top:-14%;width:128%;height:128%;z-index:-2;pointer-events:none;opacity:.8}
 #${XRAY_ID} *{box-sizing:border-box;margin:0}
 #${XRAY_ID} button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #${XRAY_ID} a{color:inherit;text-decoration:none}
 #${XRAY_ID} .fx-top{display:flex;align-items:center;gap:10px;margin-bottom:11px}
-#${XRAY_ID} .fx-mark{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
-#${XRAY_ID} .fx-mark i{width:8px;height:8px;border-radius:50%;background:var(--fx-sky)}
+#${XRAY_ID} .fx-mark{display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgb(216 222 233/.72);text-shadow:0 1px 0 rgb(0 0 0/.55)}
+#${XRAY_ID} .fx-mark i{width:7px;height:7px;border-radius:50%;background:var(--fx-sky);box-shadow:0 0 8px rgb(142 202 230/.6)}
 #${XRAY_ID} .fx-meta{color:var(--fx-muted);font-size:11.5px}
 #${XRAY_ID} .fx-sp{flex:1}
-#${XRAY_ID} .fx-ic{width:28px;height:28px;border-radius:50%;background:rgb(255 255 255/.07);color:var(--fx-soft);display:grid;place-items:center}
-#${XRAY_ID} .fx-ic:hover{background:rgb(255 255 255/.14);color:var(--fx-fg)}
+#${XRAY_ID} .fx-ic{width:28px;height:28px;border-radius:8px;background:var(--fx-metal);box-shadow:var(--fx-metal-edge);color:var(--fx-soft);display:grid;place-items:center}
+#${XRAY_ID} .fx-ic:hover{background:linear-gradient(180deg,rgb(255 255 255/.18),rgb(255 255 255/.07));color:#fff}
 #${XRAY_ID} .fx-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.22,1,.36,1)}
 #${XRAY_ID}[data-min="1"] .fx-ic svg{transform:rotate(180deg)}
 #${XRAY_ID}[data-min="1"] .fx-more{display:none}
 #${XRAY_ID} .fx-verdict{margin:0 2px 12px;font-size:13.5px}
-#${XRAY_ID} .fx-verdict b{font-weight:600;margin-right:8px}
+#${XRAY_ID} .fx-verdict b{font:600 16px/1.3 var(--fx-serif);color:#f0f2f8;margin-right:8px}
 #${XRAY_ID} .fx-verdict span{color:var(--fx-soft)}
 #${XRAY_ID} .fx-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-#${XRAY_ID} .fx-tile{padding:11px 12px 12px;border-radius:13px;background:rgb(255 255 255/.045);box-shadow:inset 0 0 0 1px rgb(255 255 255/.07);min-width:0}
-#${XRAY_ID} .fx-tile h3{font-size:11.5px;font-weight:500;color:var(--fx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#${XRAY_ID} .fx-n{display:flex;align-items:baseline;gap:7px;margin-top:5px;font-size:21px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#${XRAY_ID} .fx-n small{font-size:12px;font-weight:500;color:var(--fx-soft)}
+#${XRAY_ID} .fx-tile{padding:11px 12px 12px;border-radius:14px;border:1px solid var(--fx-line);background:var(--fx-sheen),var(--fx-card);box-shadow:var(--fx-edge);min-width:0}
+#${XRAY_ID} .fx-tile h3{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#a6b3c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#${XRAY_ID} .fx-n{display:flex;align-items:baseline;gap:7px;margin-top:6px;font:700 23px/1.1 var(--fx-serif);color:#f0f2f8;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#${XRAY_ID} .fx-n small{font:500 12px "Geist",ui-sans-serif,system-ui,sans-serif;color:var(--fx-soft)}
 #${XRAY_ID} .fx-tile p{margin-top:6px;font-size:11.5px;color:var(--fx-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#${XRAY_ID} .fx-dl{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgb(255 255 255/.07);color:var(--fx-fg)}
+#${XRAY_ID} .fx-dl{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;font:600 11.5px "Geist",ui-sans-serif,system-ui,sans-serif;background:var(--fx-metal);box-shadow:var(--fx-metal-edge);color:var(--fx-fg)}
 #${XRAY_ID} .fx-dl::before{content:"";border:4px solid transparent}
 #${XRAY_ID} .fx-up::before{border-bottom:6px solid var(--fx-good);border-top:0}
 #${XRAY_ID} .fx-down::before{border-top:6px solid var(--fx-bad);border-bottom:0}
 #${XRAY_ID} .fx-empty{grid-column:span 2;display:flex;flex-direction:column;justify-content:space-between;background:rgb(255 255 255/.02)}
-#${XRAY_ID} .fx-empty .fx-n{font-size:13px;font-weight:500;color:var(--fx-soft);white-space:normal;letter-spacing:0}
-#${XRAY_ID} .fx-pri{align-self:flex-start;height:28px;padding:0 13px;margin-top:8px;border-radius:999px;background:var(--fx-sky);color:var(--fx-ink);font-weight:600;font-size:12px}
+#${XRAY_ID} .fx-empty .fx-n{font:500 13px/1.4 "Geist",ui-sans-serif,system-ui,sans-serif;color:var(--fx-soft);white-space:normal;letter-spacing:0}
+#${XRAY_ID} .fx-pri{align-self:flex-start;height:28px;padding:0 12px;margin-top:8px;border-radius:8px;background:var(--fx-metal);box-shadow:var(--fx-metal-edge);color:#fff;font-weight:600;font-size:12px}
+#${XRAY_ID} .fx-pri:not(:disabled):hover{background:linear-gradient(180deg,rgb(255 255 255/.18),rgb(255 255 255/.07))}
 #${XRAY_ID} .fx-pri:disabled{opacity:.6;cursor:default}
 #${XRAY_ID} .fx-more{margin-top:8px;display:grid;gap:8px}
 #${XRAY_ID} .fx-row2{display:grid;grid-template-columns:1.55fr 1fr;gap:8px}
 #${XRAY_ID} .fx-row3{display:grid;grid-template-columns:1.25fr 1fr 1.1fr;gap:8px}
-#${XRAY_ID} .fx-card{padding:12px 13px 11px;border-radius:13px;background:rgb(255 255 255/.03);box-shadow:inset 0 0 0 1px rgb(255 255 255/.07);min-width:0}
-#${XRAY_ID} .fx-card h4{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;font-weight:600}
-#${XRAY_ID} .fx-card h4 span{font-weight:500;color:var(--fx-muted);font-size:11.5px}
+#${XRAY_ID} .fx-card{padding:12px 13px 11px;border-radius:14px;border:1px solid var(--fx-line);background:var(--fx-sheen),var(--fx-card);box-shadow:var(--fx-edge);min-width:0}
+#${XRAY_ID} .fx-card h4{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgb(216 222 233/.62);text-shadow:0 1px 0 rgb(0 0 0/.5)}
+#${XRAY_ID} .fx-card h4 span{font-weight:500;letter-spacing:0;text-transform:none;text-shadow:none;color:var(--fx-muted);font-size:11.5px}
 #${XRAY_ID} .fx-note{margin-top:7px;font-size:11.5px;color:var(--fx-muted)}
 #${XRAY_ID} .fx-note b{color:var(--fx-fg);font-weight:600}
 #${XRAY_ID} svg.fx-ch{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
@@ -426,7 +442,7 @@ export const XRAY_CSS = `
 #${XRAY_ID} .fx-bar{fill:var(--fx-mark)}
 #${XRAY_ID} .fx-bar.fx-dim{opacity:.45}
 #${XRAY_ID} .fx-bar.fx-hotbar{fill:#cf8f2e}
-#${XRAY_ID} .fx-cut{stroke:#222936;stroke-width:3;fill:none}
+#${XRAY_ID} .fx-cut{stroke:#1e2430;stroke-width:3;fill:none}
 #${XRAY_ID} .fx-typ{stroke:rgb(255 255 255/.5);stroke-width:1;stroke-dasharray:4 4}
 #${XRAY_ID} .fx-top .fx-pri{margin-top:0;height:26px}
 #${XRAY_ID} .fx-bar:hover{fill:#74bfe6;opacity:1}
@@ -434,7 +450,7 @@ export const XRAY_CSS = `
 #${XRAY_ID} .fx-miss{fill:none;stroke:rgb(255 255 255/.22);stroke-dasharray:2 3}
 #${XRAY_ID} .fx-ln{fill:none;stroke:var(--fx-mark);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 #${XRAY_ID} .fx-ar{fill:var(--fx-mark);opacity:.12}
-#${XRAY_ID} .fx-dot{fill:var(--fx-mark);stroke:#232a37;stroke-width:2}
+#${XRAY_ID} .fx-dot{fill:var(--fx-mark);stroke:#1e2430;stroke-width:2}
 #${XRAY_ID} .fx-ch .fx-lab{fill:var(--fx-fg);font-weight:600}
 #${XRAY_ID} .fx-brk{stroke:rgb(255 255 255/.28);stroke-width:1;fill:none}
 #${XRAY_ID} .fx-empty-ch{display:grid;place-items:center;text-align:center;height:150px;margin-top:8px;border-radius:10px;color:var(--fx-muted);font-size:12px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.07);padding:0 30px}
@@ -442,20 +458,21 @@ export const XRAY_CSS = `
 #${XRAY_ID} .fx-go[data-fx-act]{cursor:pointer}
 #${XRAY_ID} .fx-hit{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center}
 #${XRAY_ID} .fx-hit img,#${XRAY_ID} .fx-hit>i{width:40px;height:54px;border-radius:7px;object-fit:cover;background:#2a2d32;display:block}
-#${XRAY_ID} .fx-hit b{display:block;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+#${XRAY_ID} .fx-hit b{display:block;font:700 15px/1.2 var(--fx-serif);color:#f0f2f8;font-variant-numeric:tabular-nums}
 #${XRAY_ID} .fx-hit small{color:var(--fx-muted);font-size:11.5px}
-#${XRAY_ID} .fx-xc{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:rgb(255 255 255/.07);box-shadow:inset 0 0 0 1px rgb(255 255 255/.14);font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
-#${XRAY_ID} .fx-xc.fx-hot{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fx-amber) 60%,transparent);color:#fbe7c0}
+#${XRAY_ID} .fx-xc{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--fx-metal);box-shadow:var(--fx-metal-edge);font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
+#${XRAY_ID} .fx-xc.fx-hot{box-shadow:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px color-mix(in oklab,var(--fx-amber) 55%,transparent),0 4px 10px -6px rgb(0 0 0/.6);color:#fbe7c0}
 #${XRAY_ID} .fx-xc.fx-hot::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--fx-amber)}
 #${XRAY_ID} .fx-durs{display:grid;gap:6px;margin-top:10px}
 #${XRAY_ID} .fx-dur{display:grid;grid-template-columns:66px 1fr 54px;gap:8px;align-items:center;font-size:11.5px;color:var(--fx-muted);font-variant-numeric:tabular-nums}
-#${XRAY_ID} .fx-dur i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--fx-mark)}
+#${XRAY_ID} .fx-dur>span:nth-child(2){display:block;height:10px;border-radius:6px;background:rgb(0 0 0/.22);box-shadow:inset 0 1px 3px rgb(0 0 0/.4)}
+#${XRAY_ID} .fx-dur i{display:block;height:100%;border-radius:6px;background:var(--fx-sky);box-shadow:0 0 8px rgb(142 202 230/.5)}
 #${XRAY_ID} .fx-dur.fx-few i{opacity:.4}
 #${XRAY_ID} .fx-dur.fx-best{color:var(--fx-fg)}
 #${XRAY_ID} .fx-dur b{font-weight:600;text-align:right}
 #${XRAY_ID} .fx-hrs{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:12px}
-#${XRAY_ID} .fx-hrs i{display:block;height:26px;border-radius:4px;background:var(--fx-mark);opacity:var(--fx-o,.1)}
-#${XRAY_ID} .fx-hrs i.fx-na{background:none;box-shadow:inset 0 0 0 1px rgb(255 255 255/.1);opacity:1}
+#${XRAY_ID} .fx-hrs i{display:block;height:26px;border-radius:5px;background:var(--fx-sky);opacity:var(--fx-o,.1);box-shadow:inset 0 1px 0 rgb(255 255 255/.25)}
+#${XRAY_ID} .fx-hrs i.fx-na{background:rgb(0 0 0/.22);box-shadow:inset 0 1px 3px rgb(0 0 0/.4);opacity:1}
 #${XRAY_ID} .fx-hrs-ax{display:flex;justify-content:space-between;margin-top:5px;font-size:10.5px;color:var(--fx-muted)}
 #${XRAY_ID} .fx-foot{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding:0 2px;font-size:11.5px;color:var(--fx-muted)}
 #${XRAY_ID} .fx-foot a{color:var(--fx-sky)}
@@ -467,6 +484,23 @@ export const XRAY_CSS = `
  * HTML is rewritten only when it changes (Instagram watches its own subtree);
  * `min` is the collapsed state, `onAction(name, button)` gets the buttons' clicks.
  */
+// Draws the cover once, small and blurred, into the light's canvas (the same image the
+// hit row already loads, so it comes from the cache). Tainting does not matter: nothing reads it.
+function paintXrayLight(canvas) {
+  const src = canvas?.dataset.src;
+  const ctx = src && canvas.getContext?.("2d");
+  if (!ctx) return;
+  const img = new Image();
+  img.onload = () => {
+    ctx.filter = "blur(3px) saturate(1.7) brightness(.62)";
+    // cover: crop the image to the canvas's 4:5
+    const r = Math.max(32 / img.naturalWidth, 40 / img.naturalHeight);
+    const w = img.naturalWidth * r, h = img.naturalHeight * r;
+    ctx.drawImage(img, (32 - w) / 2, (40 - h) / 2, w, h);
+  };
+  img.src = src;
+}
+
 export function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
   const existing = doc.getElementById(XRAY_ID);
   const header = view ? doc.querySelector("main header") : null;
@@ -504,6 +538,7 @@ export function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
   if (panel.__fbwXrayHtml !== html) {
     panel.innerHTML = html;
     panel.__fbwXrayHtml = html;
+    paintXrayLight(panel.querySelector("canvas.fx-light"));
   }
   if (panel.dataset.key !== view.key) panel.dataset.key = view.key;
   if (panel.dataset.mode !== view.mode) panel.dataset.mode = view.mode;

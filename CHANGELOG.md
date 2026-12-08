@@ -16,6 +16,12 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.54.1] — 2026-12-07
+
+### Changed
+- **Raio-x in the Hub's metal.** CSS only: the panel is the Hub's near-black brushed room (shell.css `.sb-room`), the tiles and cards the reports' `.mt-card`, engraved uppercase labels, serif numbers, metal buttons and chips, sunk tracks for the duration bars and the hour grid.
+- **The colour leak.** The biggest reel's cover lights the panel from behind, like the Hub's `.sb-light`, without a CSS filter on Instagram's page: the cover (already loaded by the hit row) is drawn once into a 32×40 canvas, blurred there, and stretched. Nothing animates; it repaints only when the panel's HTML changes.
+
 ## [1.54.0] — 2026-12-07
 
 ### Added
