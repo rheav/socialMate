@@ -46,6 +46,20 @@ export function viewsPerDay(views, postedAt, nowSec = Math.floor(Date.now() / 10
   return views / days;
 }
 
+/** Views per hour since `postedAt` (VPH, vidIQ's number): the same average with a
+ *  one-hour floor, so a reel minutes old does not read as a huge rate. */
+export function viewsPerHour(views, postedAt, nowSec = Math.floor(Date.now() / 1000)) {
+  if (views == null || !Number.isFinite(views) || !postedAt) return null;
+  const posted = postedAt > 1e11 ? postedAt / 1000 : postedAt;
+  return views / Math.max((nowSec - posted) / 3600, 1);
+}
+
+/** "3,9K/h". */
+export function fmtVph(v) {
+  if (v == null || !Number.isFinite(v)) return null;
+  return `${fmtCount(Math.round(v))}/h`;
+}
+
 /** "400K/dia" — the rate in the rail's own count style. */
 export function fmtVelocity(v) {
   if (v == null || !Number.isFinite(v)) return null;

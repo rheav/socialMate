@@ -1242,6 +1242,9 @@ function igCommentGapMs(random = Math.random) {
   function noteGridRequest(url, body, headers) {
     // Instagram moved the profile tabs' queries to /api/graphql on 2026-10-16; the first load still uses /graphql/query.
     if (typeof body !== "string" || !/\/(graphql\/query|api\/graphql)/.test(String(url))) return;
+    // @private
+    if (body.indexOf("fb_dtsg") > -1) lastGraphql = { url: String(url), body, headers: headers || {} };
+    // @end-private
     if (body.indexOf("PolarisProfile") === -1) return;
     const form = new URLSearchParams(body);
     const name = form.get("fb_api_req_friendly_name") || "";
@@ -1287,6 +1290,27 @@ function igCommentGapMs(random = Math.random) {
   }
   let reelsSeen = null;
   const reelsAsked = new Set();
+  // "N× típico" on any reel's card (1.55): the bridge asks for one creator's Reels tab
+  // first page — the request above, built from the last GraphQL request the page sent
+  // on any surface (its tokens). The answer is parsed with the native JSON.parse, so
+  // those 12 reels are not captured as posts of the surface the user is on, and goes
+  // back as text: the bridge reads it (igXray.js xrayTypicalAnswer) and paces the reads.
+  let lastGraphql = null;
+  async function readTypical(username, userId) {
+    const done = (res) => window.postMessage({ __fbwIgTypicalDone: { username, ...res } }, location.origin);
+    const req = lastGraphql;
+    if (isSpyTab() || !req || !/^\d{1,30}$/.test(userId)) return done({ noTokens: true });
+    const headers = {};
+    for (const k in req.headers) if (!/^x-(fb-friendly-name|root-field-name)$/i.test(k)) headers[k] = req.headers[k];
+    headers["X-FB-Friendly-Name"] = "PolarisProfileReelsTabContentQuery";
+    try {
+      const r = await origFetch(req.url.replace(/\/graphql\/query\/?/, "/api/graphql"), {
+        method: "POST", credentials: "include", headers, body: igReelsFirstBody(req.body, userId, reelsSeen) });
+      done({ status: r.status, url: r.url, text: await r.text() });
+    } catch (_) {
+      done({ status: 0, text: "" });
+    }
+  }
   async function readReelsFromGrid(user, tries = 0) {
     if (isSpyTab() || !user || reelsAsked.has(user)) return;
     if (location.pathname.replace(/\/+$/, "").toLowerCase() !== "/" + user) return; // the grid tab only
@@ -1816,6 +1840,12 @@ function igCommentGapMs(random = Math.random) {
   // capturing. It asks us to replay everything we've buffered (media + reels).
   window.addEventListener("message", (e) => {
     if (e.source === window && e.data && e.data.__fbwIgDeep) { readWeek(e.data.__fbwIgDeep); return; }
+    // @private
+    if (e.source === window && e.data && e.data.__fbwIgTypical) {
+      readTypical(String(e.data.__fbwIgTypical.username || ""), String(e.data.__fbwIgTypical.userId || ""));
+      return;
+    }
+    // @end-private
     if (e.source === window && e.data && e.data.__fbwIgCollectStart) { collectThread(String(e.data.__fbwIgCollectStart)); return; }
     if (e.source === window && e.data && e.data.__fbwIgCollectStop) { collectStop = true; if (collectWake) collectWake(); return; }
     if (e.source === window && e.data && e.data.__fbwIgCollectAsk) { postCollect(); return; }

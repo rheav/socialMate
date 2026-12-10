@@ -16,6 +16,15 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.55.0] — 2026-12-10
+
+### Added
+- **VPH on every reel card.** Instagram, TikTok and Facebook reels get a row "3.9K/h" (clock icon): views ÷ hours since posting, one-hour floor (`viewsPerHour` / `fmtVph` in `shared/fmt.js`). The "/dia" row stays. Facebook shows it on the full card only, like "/dia".
+- **"N× típico" for any creator (private build).** The Instagram card (grid tile and player) no longer needs the profile to have gone through the Raio-x: when no typical is known for the reel's creator, the extension reads the creator's Reels tab first page (the same `PolarisProfileReelsTabContentQuery` the Raio-x sends on a grid tab, with the tokens of the last GraphQL request the page sent) and takes the median views (> 0) of those 12 reels, pinned and paid ones left out. It shows from 3 reels on a grid, 1 on the player. The Raio-x's own typical always wins, and the profile on screen is never read this way.
+- **Read pacing**: only for a creator whose card was drawn (the last 8), one request at a time across the tab, 5 s between two, at most 30 per hour, each creator kept 1 h in `chrome.storage.local` (`fbw_xray_typical`, shared by every tab); a 429/401/403, a login or challenge redirect or Instagram's wait/checkpoint/feedback messages stop every read for 5 minutes. The answer is parsed with the native `JSON.parse`, so those reels are not captured as posts of the page the user is on.
+
+Not checked live yet (no probe on Instagram): the owner checks it in Edge.
+
 ## [1.54.1] — 2026-12-07
 
 ### Changed

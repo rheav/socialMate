@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.54.1",
+  version: "1.55.0",
   // @private
   version_name:
-    "1.54.1 — Raio-x no metal do Hub",
+    "1.55.0 — VPH e × típico em qualquer reel",
   // @end-private
   icons: ICONS,
   action: {

@@ -127,6 +127,81 @@ export function xrayFromPage(posts, nowSec, followers = null) {
   };
 }
 
+// ---- "N× típico" on any reel's card (1.55) --------------------------------------
+// A reel whose creator never went through the raio-x gets its typical the way vidIQ
+// does it: the creator's Reels tab first page (12 reels, one request, the same query
+// the raio-x sends on a grid tab) and the median of its views. Kept by creator for an
+// hour in chrome.storage.local (XRAY_TYPICAL_KEY, shared by every tab), one request
+// at a time, a gap between two, a cap per hour, and every read stops for 5 minutes
+// when Instagram pushes back (the account was suspended over too many reads, 19/10).
+
+export const XRAY_TYPICAL_KEY = "fbw_xray_typical";
+export const XRAY_TYPICAL_TTL_MS = 3600_000;
+export const XRAY_TYPICAL_PAUSE_MS = 5 * 60_000;
+export const XRAY_TYPICAL_GAP_MS = 5000;
+export const XRAY_TYPICAL_PER_HOUR = 30;
+const XRAY_TYPICAL_RETRY_MS = 60_000; // no request went out (no page tokens yet)
+
+/** The Reels tab's first page (`data` of the answer) → { typical, n }: the median of
+ *  its reels' views (> 0), pinned and paid ones left out, as the raio-x counts. */
+export function xrayTypicalFromReels(data) {
+  const conn = data && (data.xdt_api__v1__clips__user__connection_v2 ||
+    (data.fetch__XDTUserDict && data.fetch__XDTUserDict.clips_connection));
+  const views = [];
+  for (const e of ((conn && conn.edges) || []).slice(0, 12)) {
+    const m = e && e.node && (e.node.media || e.node);
+    if (!m || (m.timeline_pinned_user_ids || []).length || (m.clips_tab_pinned_user_ids || []).length) continue;
+    if (m.is_paid_partnership === true) continue;
+    const v = [m.play_count, m.ig_play_count, m.video_view_count, m.view_count].find((x) => typeof x === "number" && x > 0);
+    if (v) views.push(v);
+  }
+  return { typical: xrayMedian(views), n: views.length };
+}
+
+/** What the main world brought back ({ status, url, text } or { noTokens }) →
+ *  { kind: "ok", typical, n } | { kind: "blocked" } | { kind: "error" } | { kind: "retry" }. */
+export function xrayTypicalAnswer({ status = 0, url = "", text = "", noTokens = false } = {}) {
+  if (noTokens) return { kind: "retry" };
+  if (status === 429 || status === 401 || status === 403 || /\/accounts\/login|\/challenge\//.test(url)) return { kind: "blocked" };
+  let j = null;
+  try { j = JSON.parse(String(text).replace(/^\s*for\s*\(;;\);/, "")); } catch {}
+  if (status >= 200 && status < 300 && j && j.data && !j.errors) return { kind: "ok", ...xrayTypicalFromReels(j.data) };
+  // Only an answer without data is read for Instagram's wait messages: a caption can say anything.
+  if (/checkpoint|challenge_required|login_required|feedback_required|try again later|please wait|rate.?limit/i.test(String(text).slice(0, 4000))) return { kind: "blocked" };
+  return { kind: "error" };
+}
+
+/** The creator to read now, or null: none during a pause, under the cap per hour, the
+ *  gap after the last read; the newest wish first, a creator read within the hour skipped. */
+export function xrayTypicalNext(store, wanted, now) {
+  if (now < ((store && store.pausedUntil) || 0)) return null;
+  const hour = ((store && store.hour) || []).filter((t) => now - t < 3600_000);
+  if (hour.length >= XRAY_TYPICAL_PER_HOUR || (hour.length && now - Math.max(...hour) < XRAY_TYPICAL_GAP_MS)) return null;
+  for (let i = wanted.length - 1; i >= 0; i--) {
+    const c = store && store.by && store.by[wanted[i]];
+    if (!c || now - c.at >= XRAY_TYPICAL_TTL_MS) return wanted[i];
+  }
+  return null;
+}
+
+/** The store after `key`'s answer (from xrayTypicalAnswer). A push-back pauses every
+ *  read and keeps nothing for the creator (asked again after the pause); an error is
+ *  kept for the hour as "no typical"; "retry" (no request went out) comes back in a minute. */
+export function xrayTypicalDone(store, key, ans, now) {
+  const by = {};
+  for (const [k, c] of Object.entries((store && store.by) || {})) if (c && now - c.at < XRAY_TYPICAL_TTL_MS) by[k] = c;
+  const hour = ((store && store.hour) || []).filter((t) => now - t < 3600_000);
+  const pausedUntil = (store && store.pausedUntil) || 0;
+  if (ans.kind === "retry") {
+    by[key] = { at: now - XRAY_TYPICAL_TTL_MS + XRAY_TYPICAL_RETRY_MS, typical: null, n: 0, retry: true };
+    return { by, hour, pausedUntil };
+  }
+  hour.push(now);
+  if (ans.kind === "blocked") return { by, hour, pausedUntil: now + XRAY_TYPICAL_PAUSE_MS };
+  by[key] = { at: now, typical: ans.kind === "ok" ? ans.typical : null, n: ans.kind === "ok" ? ans.n : 0 };
+  return { by, hour, pausedUntil };
+}
+
 // ---- the verdict line, by fixed rule ------------------------------------------
 
 const xrayPct = (a, b) => (b > 0 ? Math.round((a / b - 1) * 100) : null);

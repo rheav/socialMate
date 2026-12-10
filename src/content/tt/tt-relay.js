@@ -924,6 +924,20 @@ function viewsPerDay(views, postedAt, nowSec = Math.floor(Date.now() / 1000)) {
   return views / days;
 }
 
+/** Views per hour since `postedAt` (VPH, vidIQ's number): the same average with a
+ *  one-hour floor, so a reel minutes old does not read as a huge rate. */
+function viewsPerHour(views, postedAt, nowSec = Math.floor(Date.now() / 1000)) {
+  if (views == null || !Number.isFinite(views) || !postedAt) return null;
+  const posted = postedAt > 1e11 ? postedAt / 1000 : postedAt;
+  return views / Math.max((nowSec - posted) / 3600, 1);
+}
+
+/** "3,9K/h". */
+function fmtVph(v) {
+  if (v == null || !Number.isFinite(v)) return null;
+  return `${fmtCount(Math.round(v))}/h`;
+}
+
 /** "400K/dia" — the rate in the rail's own count style. */
 function fmtVelocity(v) {
   if (v == null || !Number.isFinite(v)) return null;
@@ -1604,6 +1618,8 @@ const OVERLAY_ICONS = {
   // icon, which said "followers" over a number that is not a follower count.
   trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   times: '<path d="M7 7l10 10"/><path d="M17 7L7 17"/>',
+  // VPH (views per hour), next to the per-day trend arrow: lucide "clock".
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   // Reach (views ÷ followers): how far past its own audience a post travelled.
   // lucide "radio-tower". The trend arrow above is velocity (views per day).
   tower: '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/>',
@@ -3353,6 +3369,7 @@ function chromeQueryStorage() {
       },
       rows: [
         vel,
+        { icon: "clock", text: fmtVph(viewsPerHour(rec.play_count, rec.create_time)), title: "VPH — views por hora desde a postagem (média)" },
         hasViews && likes,
         { icon: "msg", text: fmtCount(rec.comment_count) },
         // Shares and saves are TikTok's own: Instagram exposes neither, which is

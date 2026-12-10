@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
-import { XRAY_ID, fmtMultiple, fmtXrayCount, syncXrayPanel, xrayFromPage, xrayMultiple, xrayPanelHTML, xrayVerdict } from "./igXray.js";
+import {
+  XRAY_ID, XRAY_TYPICAL_GAP_MS, XRAY_TYPICAL_PAUSE_MS, XRAY_TYPICAL_PER_HOUR, XRAY_TYPICAL_TTL_MS, fmtMultiple, fmtXrayCount, syncXrayPanel,
+  xrayFromPage, xrayMultiple, xrayPanelHTML, xrayTypicalAnswer, xrayTypicalDone, xrayTypicalFromReels, xrayTypicalNext, xrayVerdict,
+} from "./igXray.js";
 
 const D = 86400;
 // 2026-12-06 20:00 GMT-3
@@ -202,5 +205,62 @@ describe("syncXrayPanel", () => {
     expect(panel.dataset.key).toBe("other");
     syncXrayPanel(document, null);
     expect(document.getElementById(XRAY_ID)).toBeNull();
+  });
+});
+
+describe("typical for any creator (1.55)", () => {
+  const media = (views, extra = {}) => ({ node: { media: { code: `r${++n}`, play_count: views, ...extra } } });
+  const answer = (edges) => JSON.stringify({ data: { fetch__XDTUserDict: { clips_connection: { edges } } }, status: "ok" });
+
+  it("is the median of the first page's views, without pinned, paid or zero-view reels", () => {
+    const data = JSON.parse(answer([
+      media(9e6, { clips_tab_pinned_user_ids: ["1"] }), media(8e6, { is_paid_partnership: true }),
+      media(0), media(100), media(300), media(200), media(null, { video_view_count: 400 }),
+    ])).data;
+    expect(xrayTypicalFromReels(data)).toEqual({ typical: 250, n: 4 });
+    expect(xrayTypicalFromReels({ xdt_api__v1__clips__user__connection_v2: { edges: [media(10), media(30)] } })).toEqual({ typical: 20, n: 2 });
+    expect(xrayTypicalFromReels({})).toEqual({ typical: null, n: 0 });
+  });
+
+  it("reads the answer: data, a push-back, an error, nothing sent", () => {
+    expect(xrayTypicalAnswer({ status: 200, text: "for (;;);" + answer([media(5), media(7), media(9)]) })).toEqual({ kind: "ok", typical: 7, n: 3 });
+    expect(xrayTypicalAnswer({ status: 429, text: "" }).kind).toBe("blocked");
+    expect(xrayTypicalAnswer({ status: 200, url: "https://www.instagram.com/accounts/login/", text: "<html>" }).kind).toBe("blocked");
+    expect(xrayTypicalAnswer({ status: 200, text: '{"message":"Please wait a few minutes before you try again.","status":"fail"}' }).kind).toBe("blocked");
+    expect(xrayTypicalAnswer({ status: 200, text: '{"errors":[{"message":"feedback_required"}]}' }).kind).toBe("blocked");
+    // A caption that says "try again later" in a good answer is just a caption.
+    expect(xrayTypicalAnswer({ status: 200, text: answer([media(5, { caption: { text: "try again later" } })]) }).kind).toBe("ok");
+    expect(xrayTypicalAnswer({ status: 500, text: "oops" }).kind).toBe("error");
+    expect(xrayTypicalAnswer({ noTokens: true }).kind).toBe("retry");
+  });
+
+  it("one creator an hour, the newest wish first, a gap and a cap", () => {
+    const T = 1_000_000_000;
+    let store = {};
+    expect(xrayTypicalNext(store, ["a", "b"], T)).toBe("b");
+    store = xrayTypicalDone(store, "b", { kind: "ok", typical: 50, n: 12 }, T);
+    expect(store.by.b).toEqual({ at: T, typical: 50, n: 12 });
+    expect(xrayTypicalNext(store, ["a", "b"], T + 1000)).toBeNull(); // the gap
+    expect(xrayTypicalNext(store, ["a", "b"], T + XRAY_TYPICAL_GAP_MS)).toBe("a");
+    expect(xrayTypicalNext(store, ["b"], T + XRAY_TYPICAL_GAP_MS)).toBeNull(); // read within the hour
+    expect(xrayTypicalNext(store, ["b"], T + XRAY_TYPICAL_TTL_MS)).toBe("b");
+    // The hour's entries go on the next write.
+    expect(xrayTypicalDone(store, "a", { kind: "error" }, T + XRAY_TYPICAL_TTL_MS).by).toEqual({ a: { at: T + XRAY_TYPICAL_TTL_MS, typical: null, n: 0 } });
+    const full = { hour: Array.from({ length: XRAY_TYPICAL_PER_HOUR }, (_, i) => T + i * 10_000) };
+    expect(xrayTypicalNext(full, ["a"], T + 400_000)).toBeNull();
+    expect(xrayTypicalNext(full, ["a"], T + 3600_000 + 300_000)).toBe("a");
+  });
+
+  it("a push-back stops every read for 5 minutes; no request sent comes back in a minute", () => {
+    const T = 2_000_000_000;
+    const paused = xrayTypicalDone({}, "a", { kind: "blocked" }, T);
+    expect(paused.pausedUntil).toBe(T + XRAY_TYPICAL_PAUSE_MS);
+    expect(paused.by.a).toBeUndefined();
+    expect(xrayTypicalNext(paused, ["a", "z"], T + XRAY_TYPICAL_PAUSE_MS - 1)).toBeNull();
+    expect(xrayTypicalNext(paused, ["a", "z"], T + XRAY_TYPICAL_PAUSE_MS)).toBe("z");
+    const retry = xrayTypicalDone({}, "a", { kind: "retry" }, T);
+    expect(retry.hour).toEqual([]); // nothing went out
+    expect(xrayTypicalNext(retry, ["a"], T + 59_000)).toBeNull();
+    expect(xrayTypicalNext(retry, ["a"], T + 60_000)).toBe("a");
   });
 });

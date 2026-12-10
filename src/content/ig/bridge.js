@@ -1195,6 +1195,12 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
   // Grid cards' "N× típico" row: the typical reel of each profile whose raio-x this
   // tab worked out (key -> views). Empty in the public build.
   const xrayTypicalByKey = new Map();
+  // …and of any other reel's creator, from its Reels tab (1.55): key -> { typical, n }.
+  const fetchedTypical = new Map();
+  const typicalSig = (rec) => {
+    const key = String(rec.username || "").toLowerCase();
+    return `${xrayTypicalByKey.get(key) ?? ""}/${fetchedTypical.get(key)?.typical ?? ""}`;
+  };
   // @private
   // ---- Raio-x do perfil (1.52): the panel under the header, on the Hub button's loop ----
   // A profile the hub tracks shows the hub's numbers (FBW_IG_XRAY, one request per
@@ -1267,14 +1273,102 @@ function syncIgDlButtons(doc, { anchor, states, onClick, site = null, ring = nul
       location.assign(`/reel/${btn.dataset.fxCode}/`);
     }
   }
-  // "N× típico" on a grid card: views ÷ the author's typical reel, from 1.5×.
-  function xrayRow(rec) {
-    const typical = xrayTypicalByKey.get(String(rec.username || "").toLowerCase());
+  // "N× típico" on a card: views ÷ the author's typical reel, from 1.5×. The raio-x's
+  // typical first; any other creator's comes from its Reels tab (≥ 3 reels on a grid,
+  // 1 on the player), asked for here, when its card is drawn.
+  function xrayRow(rec, player = false) {
+    const key = String(rec.username || "").toLowerCase();
+    let typical = xrayTypicalByKey.get(key);
+    let basis = "mediana dos últimos 30 dias";
+    if (!typical) {
+      const got = fetchedTypical.get(key);
+      if (!got) wantTypical(key, rec);
+      if (!got || !(got.typical > 0) || got.n < (player ? 1 : 3)) return null;
+      typical = got.typical;
+      basis = got.n === 1 ? "o último reel" : `mediana dos ${xrayLastN(got.n)}`;
+    }
     const x = xrayMultiple(rec.play_count, typical);
     if (x == null || x < 1.5) return null;
     return { icon: "times", text: `${fmtMultiple(x)} típico`, cls: x >= 2 ? "sw-rs-hot" : "",
-      title: `${fmtMultiple(x)} o reel típico da conta (${fmtXrayCount(typical)} views, mediana dos últimos 30 dias)` };
+      title: `${fmtMultiple(x)} o reel típico da conta (${fmtXrayCount(typical)} views, ${basis})` };
   }
+  // ---- the creator's typical from its Reels tab (1.55) ----
+  // One request at a time, through the main world (it holds the page's tokens), with
+  // the gap, the hourly cap and the 5-minute pause of xrayTypicalNext/xrayTypicalDone.
+  // The store lives in chrome.storage.local so every tab shares it: read again before
+  // each request and before each write.
+  let typStore = {};
+  const typWanted = []; // creators whose card was drawn, newest last: { key, userId }
+  let typBusy = null; // { key, timer }
+  let typRetry = null;
+  function typLoad(cb) {
+    try {
+      chrome.storage.local.get(XRAY_TYPICAL_KEY, (r) => {
+        if (!chrome.runtime.lastError && r?.[XRAY_TYPICAL_KEY]) typStore = r[XRAY_TYPICAL_KEY];
+        typSync();
+        cb?.();
+      });
+    } catch {}
+  }
+  function typSync() {
+    const now = Date.now();
+    let changed = false;
+    for (const [k, c] of Object.entries(typStore.by || {})) {
+      if (!c || c.retry || now - c.at >= XRAY_TYPICAL_TTL_MS) continue;
+      const prev = fetchedTypical.get(k);
+      if (prev?.typical !== c.typical || prev?.n !== c.n) { fetchedTypical.set(k, { typical: c.typical, n: c.n }); changed = true; }
+    }
+    if (changed) scheduleRender();
+  }
+  typLoad();
+  function wantTypical(key, rec) {
+    // The profile on screen is the raio-x's: it reads that one itself.
+    if (!key || key === hubKey() || SPY_TAB_AT_LOAD || location.hash === "#socialmate-spy") return;
+    // shortcut: a record without the owner's id is skipped; vidIQ looks the name up (topsearch) — add if cards stay empty.
+    const userId = rec.userid || igUsersByName.get(key)?.userid || spyUserIds.get(key);
+    if (!/^\d{1,30}$/.test(String(userId || ""))) return;
+    const i = typWanted.findIndex((w) => w.key === key);
+    if (i > -1) typWanted.splice(i, 1);
+    typWanted.push({ key, userId: String(userId) });
+    if (typWanted.length > 8) typWanted.shift(); // only the cards drawn last
+    pumpTypical();
+  }
+  function pumpTypical() {
+    if (typBusy || !typWanted.length || disabled) return;
+    typBusy = { key: null, timer: null };
+    typLoad(() => {
+      const key = xrayTypicalNext(typStore, typWanted.map((w) => w.key), Date.now());
+      if (!key) {
+        typBusy = null;
+        // Wishes still out (a gap, a pause, the cap): look again in a while, one timer.
+        const left = typWanted.filter((w) => !fetchedTypical.has(w.key));
+        typWanted.splice(0, typWanted.length, ...left);
+        if (left.length && !typRetry) typRetry = setTimeout(() => { typRetry = null; pumpTypical(); }, 15_000);
+        return;
+      }
+      const w = typWanted.find((x) => x.key === key);
+      typBusy = { key, timer: setTimeout(() => typFinish(key, { kind: "error" }), 30_000) }; // a main world from before a reload never answers
+      window.postMessage({ __fbwIgTypical: { username: key, userId: w.userId } }, location.origin);
+    });
+  }
+  function typFinish(key, ans) {
+    if (!typBusy || typBusy.key !== key) return;
+    clearTimeout(typBusy.timer);
+    typLoad(() => {
+      typStore = xrayTypicalDone(typStore, key, ans, Date.now());
+      try { chrome.storage.local.set({ [XRAY_TYPICAL_KEY]: typStore }); } catch {}
+      const i = typWanted.findIndex((w) => w.key === key);
+      if ((ans.kind === "ok" || ans.kind === "error") && i > -1) typWanted.splice(i, 1);
+      typSync();
+      typBusy = null;
+      setTimeout(pumpTypical, XRAY_TYPICAL_GAP_MS);
+    });
+  }
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || !e.data || !e.data.__fbwIgTypicalDone || disabled) return;
+    const { username, ...res } = e.data.__fbwIgTypicalDone;
+    typFinish(String(username || ""), xrayTypicalAnswer(res));
+  });
   // @end-private
 
   // When a post went up, in unix seconds: taken_at when the payload had it, else the
@@ -2294,6 +2388,20 @@ function viewsPerDay(views, postedAt, nowSec = Math.floor(Date.now() / 1000)) {
   return views / days;
 }
 
+/** Views per hour since `postedAt` (VPH, vidIQ's number): the same average with a
+ *  one-hour floor, so a reel minutes old does not read as a huge rate. */
+function viewsPerHour(views, postedAt, nowSec = Math.floor(Date.now() / 1000)) {
+  if (views == null || !Number.isFinite(views) || !postedAt) return null;
+  const posted = postedAt > 1e11 ? postedAt / 1000 : postedAt;
+  return views / Math.max((nowSec - posted) / 3600, 1);
+}
+
+/** "3,9K/h". */
+function fmtVph(v) {
+  if (v == null || !Number.isFinite(v)) return null;
+  return `${fmtCount(Math.round(v))}/h`;
+}
+
 /** "400K/dia" — the rate in the rail's own count style. */
 function fmtVelocity(v) {
   if (v == null || !Number.isFinite(v)) return null;
@@ -2996,6 +3104,8 @@ const OVERLAY_ICONS = {
   // icon, which said "followers" over a number that is not a follower count.
   trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
   times: '<path d="M7 7l10 10"/><path d="M17 7L7 17"/>',
+  // VPH (views per hour), next to the per-day trend arrow: lucide "clock".
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   // Reach (views ÷ followers): how far past its own audience a post travelled.
   // lucide "radio-tower". The trend arrow above is velocity (views per day).
   tower: '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/>',
@@ -3455,6 +3565,81 @@ function xrayFromPage(posts, nowSec, followers = null) {
     at: nowSec * 1000, followers: null, gained: null, typical, typicalSpan, engagement,
     perWeek: recent ? recent / (30 / 7) : null, trend, hits, durations, hours, bench: [], videos: counted.length, week,
   };
+}
+
+// ---- "N× típico" on any reel's card (1.55) --------------------------------------
+// A reel whose creator never went through the raio-x gets its typical the way vidIQ
+// does it: the creator's Reels tab first page (12 reels, one request, the same query
+// the raio-x sends on a grid tab) and the median of its views. Kept by creator for an
+// hour in chrome.storage.local (XRAY_TYPICAL_KEY, shared by every tab), one request
+// at a time, a gap between two, a cap per hour, and every read stops for 5 minutes
+// when Instagram pushes back (the account was suspended over too many reads, 19/10).
+
+const XRAY_TYPICAL_KEY = "fbw_xray_typical";
+const XRAY_TYPICAL_TTL_MS = 3600_000;
+const XRAY_TYPICAL_PAUSE_MS = 5 * 60_000;
+const XRAY_TYPICAL_GAP_MS = 5000;
+const XRAY_TYPICAL_PER_HOUR = 30;
+const XRAY_TYPICAL_RETRY_MS = 60_000; // no request went out (no page tokens yet)
+
+/** The Reels tab's first page (`data` of the answer) → { typical, n }: the median of
+ *  its reels' views (> 0), pinned and paid ones left out, as the raio-x counts. */
+function xrayTypicalFromReels(data) {
+  const conn = data && (data.xdt_api__v1__clips__user__connection_v2 ||
+    (data.fetch__XDTUserDict && data.fetch__XDTUserDict.clips_connection));
+  const views = [];
+  for (const e of ((conn && conn.edges) || []).slice(0, 12)) {
+    const m = e && e.node && (e.node.media || e.node);
+    if (!m || (m.timeline_pinned_user_ids || []).length || (m.clips_tab_pinned_user_ids || []).length) continue;
+    if (m.is_paid_partnership === true) continue;
+    const v = [m.play_count, m.ig_play_count, m.video_view_count, m.view_count].find((x) => typeof x === "number" && x > 0);
+    if (v) views.push(v);
+  }
+  return { typical: xrayMedian(views), n: views.length };
+}
+
+/** What the main world brought back ({ status, url, text } or { noTokens }) →
+ *  { kind: "ok", typical, n } | { kind: "blocked" } | { kind: "error" } | { kind: "retry" }. */
+function xrayTypicalAnswer({ status = 0, url = "", text = "", noTokens = false } = {}) {
+  if (noTokens) return { kind: "retry" };
+  if (status === 429 || status === 401 || status === 403 || /\/accounts\/login|\/challenge\//.test(url)) return { kind: "blocked" };
+  let j = null;
+  try { j = JSON.parse(String(text).replace(/^\s*for\s*\(;;\);/, "")); } catch {}
+  if (status >= 200 && status < 300 && j && j.data && !j.errors) return { kind: "ok", ...xrayTypicalFromReels(j.data) };
+  // Only an answer without data is read for Instagram's wait messages: a caption can say anything.
+  if (/checkpoint|challenge_required|login_required|feedback_required|try again later|please wait|rate.?limit/i.test(String(text).slice(0, 4000))) return { kind: "blocked" };
+  return { kind: "error" };
+}
+
+/** The creator to read now, or null: none during a pause, under the cap per hour, the
+ *  gap after the last read; the newest wish first, a creator read within the hour skipped. */
+function xrayTypicalNext(store, wanted, now) {
+  if (now < ((store && store.pausedUntil) || 0)) return null;
+  const hour = ((store && store.hour) || []).filter((t) => now - t < 3600_000);
+  if (hour.length >= XRAY_TYPICAL_PER_HOUR || (hour.length && now - Math.max(...hour) < XRAY_TYPICAL_GAP_MS)) return null;
+  for (let i = wanted.length - 1; i >= 0; i--) {
+    const c = store && store.by && store.by[wanted[i]];
+    if (!c || now - c.at >= XRAY_TYPICAL_TTL_MS) return wanted[i];
+  }
+  return null;
+}
+
+/** The store after `key`'s answer (from xrayTypicalAnswer). A push-back pauses every
+ *  read and keeps nothing for the creator (asked again after the pause); an error is
+ *  kept for the hour as "no typical"; "retry" (no request went out) comes back in a minute. */
+function xrayTypicalDone(store, key, ans, now) {
+  const by = {};
+  for (const [k, c] of Object.entries((store && store.by) || {})) if (c && now - c.at < XRAY_TYPICAL_TTL_MS) by[k] = c;
+  const hour = ((store && store.hour) || []).filter((t) => now - t < 3600_000);
+  const pausedUntil = (store && store.pausedUntil) || 0;
+  if (ans.kind === "retry") {
+    by[key] = { at: now - XRAY_TYPICAL_TTL_MS + XRAY_TYPICAL_RETRY_MS, typical: null, n: 0, retry: true };
+    return { by, hour, pausedUntil };
+  }
+  hour.push(now);
+  if (ans.kind === "blocked") return { by, hour, pausedUntil: now + XRAY_TYPICAL_PAUSE_MS };
+  by[key] = { at: now, typical: ans.kind === "ok" ? ans.typical : null, n: ans.kind === "ok" ? ans.n : 0 };
+  return { by, hour, pausedUntil };
 }
 
 // ---- the verdict line, by fixed rule ------------------------------------------
@@ -4990,9 +5175,10 @@ function recordReachTier(rec) {
       },
       rows: [
         // @private
-        xrayRow(rec),
+        xrayRow(rec, player),
         // @end-private
         { icon: "trend", text: fmtVelocity(viewsPerDay(rec.play_count, posted)), title: "Velocidade — views por dia desde a postagem" },
+        { icon: "clock", text: fmtVph(viewsPerHour(rec.play_count, posted)), title: "VPH — views por hora desde a postagem (média)" },
         hasViews && { icon: "heart", text: fmtCount(rec.like_count) },
         { icon: "msg", text: fmtCount(rec.comment_count) },
         rec.repost != null && { icon: "repost", text: fmtCount(rec.repost) },
@@ -5471,7 +5657,7 @@ function recordReachTier(rec) {
       const sig = [
         rec.play_count, rec.like_count, rec.comment_count, rec.repost,
         rec.taken_at, savedSet.has(code) ? 1 : 0, erSig, rec.user_follower_count, railStyle,
-        xrayTypicalByKey.get(String(rec.username || "").toLowerCase()),
+        typicalSig(rec),
       ].join("|");
       if (a.dataset.swCode === code && a.dataset.swSig === sig && a.querySelector(":scope > .sw-ovl")) continue;
       toBuild.push([a, code, rec, sig]);
@@ -5514,7 +5700,7 @@ function recordReachTier(rec) {
         // fetch fills the views in a second later.
         const sig = [erSig, rec.play_count, rec.like_count, rec.comment_count, rec.repost, rec.taken_at,
                      savedSet.has(code) ? 1 : 0, rec.user_follower_count, railStyle,
-                     xrayTypicalByKey.get(String(rec.username || "").toLowerCase())].join("|");
+                     typicalSig(rec)].join("|");
         const existing = igLayerRails.get(host);
         if (existing && existing.sig === sig) { placeIgRails(host, existing); continue; }
         playerBuild.push([host, code, rec, sig]);
