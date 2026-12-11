@@ -16,6 +16,11 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.56.1] — 2026-12-11
+
+### Changed
+- **Raio-x do canal (YouTube): gráfico de área no lugar das barras** (mockup `docs/superpowers/specs/2026-12-11-youtube-area`, opção C). Últimos 10 longos e últimos 10 Shorts viram uma curva suave (monotone, sem passar dos pontos) com degradê azul em 3 paradas e brilho sob a linha, como o gráfico novo do vidIQ; cada vídeo a 2× o típico ou mais acende um brilho âmbar por baixo e mostra o × ao lado das views. Tracejado = típico, teto em 4× o típico com "↑" no pico cortado, clique no ponto abre o vídeo, rótulos com contorno para ler sobre as linhas. O Raio-x do Instagram não muda.
+
 ## [1.56.0] — 2026-12-11
 
 ### Added

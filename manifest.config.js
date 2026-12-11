@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.56.0",
+  version: "1.56.1",
   // @private
   version_name:
-    "1.56.0 — YouTube e Baixar este frame",
+    "1.56.1 — Raio-x do YouTube com gráfico de área",
   // @end-private
   icons: ICONS,
   action: {

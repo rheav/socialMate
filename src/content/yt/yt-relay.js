@@ -2137,31 +2137,67 @@ function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
     const n = week.length === 1 ? `1 ${one}` : `${week.length} ${many}`;
     return `${n} nos últimos 7 dias${x ? `, ${week.length === 1 ? "" : "o melhor a "}${x} o típico` : ""}.`;
   }
-  // xrayWeekSvg's bars at the mockup's half-card width (500).
-  function xrBarsSvg(items, typical, label) {
-    const W = 500, H = 170, L = 44, B = 22, T = 18, n = items.length;
-    const slot = (W - L) / Math.max(n, 10), x0 = L + (W - L - slot * n) / 2, bw = Math.min(slot - 6, 46);
+  // Monotone cubic through the points (d3's curveMonotoneX): the curve never overshoots a point.
+  function xrMonotone(pts) {
+    const n = pts.length, d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+    for (let i = 0; i < n; i++) {
+      if (n === 1) m.push(0);
+      else if (i === 0) m.push(d[0]);
+      else if (i === n - 1) m.push(d[n - 2]);
+      else if (d[i - 1] * d[i] <= 0) m.push(0);
+      else {
+        const h0 = pts[i][0] - pts[i - 1][0], h1 = pts[i + 1][0] - pts[i][0], p = (d[i - 1] * h1 + d[i] * h0) / (h0 + h1);
+        m.push(2 * Math.sign(d[i]) * Math.min(Math.abs(d[i - 1]), Math.abs(d[i]), 0.5 * Math.abs(p)));
+      }
+    }
+    let s = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < n - 1; i++) {
+      const h = (pts[i + 1][0] - pts[i][0]) / 3;
+      s += `C${pts[i][0] + h},${pts[i][1] + m[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - m[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+    }
+    return s;
+  }
+  // Area chart (mockup 2026-12-11-youtube-area, option C): vidIQ's newer chart (3-stop
+  // gradient, glow under the line) and an amber glow rising under each video at 2× or more.
+  // `key` keeps the gradient ids apart and stable (the panel is rewritten only on change).
+  function xrAreaSvg(items, typical, label, key) {
+    const W = 500, H = 170, L = 44, B = 22, T = 18, n = items.length, pad = 16, id = `fx-ag-${key}`;
     const ref = typical || 1;
     const max = xrayNiceTop(Math.max(1, Math.min(Math.max(...items.map((r) => r.views || 0)), ref * 4)));
     const y = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
     const base = y(0);
-    let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">`;
+    const step = n > 1 ? (W - L - 2 * pad) / (n - 1) : 0;
+    const pts = items.map((r, i) => [n > 1 ? L + pad + step * i : (L + W) / 2, y(r.views || 0)]);
+    const line = xrMonotone(pts), area = `${line}L${pts[n - 1][0]},${base}L${pts[0][0]},${base}Z`;
+    let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><defs>`
+      + `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa8d8" stop-opacity=".42"/><stop offset=".6" stop-color="#4fa8d8" stop-opacity=".1"/><stop offset="1" stop-color="#4fa8d8" stop-opacity="0"/></linearGradient>`
+      + `<radialGradient id="${id}h" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#e0a548" stop-opacity=".55"/><stop offset=".55" stop-color="#cf8f2e" stop-opacity=".12"/><stop offset="1" stop-color="#cf8f2e" stop-opacity="0"/></radialGradient>`
+      + `<clipPath id="${id}c"><path d="${area}"/></clipPath>`
+      + `<filter id="${id}f" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#4fa8d8" flood-opacity=".55"/></filter></defs>`;
     for (let i = 0; i <= 3; i++) {
       const t = (max / 3) * i;
       s += `<line class="fx-gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 7}" y="${y(t) + 3.5}" text-anchor="end">${t ? ytShortCount(t) : "0"}</text>`;
     }
+    s += `<path d="${area}" fill="url(#${id})"/><g clip-path="url(#${id}c)">`;
     items.forEach((r, i) => {
-      const v = r.views || 0, mult = typical > 0 ? v / typical : null;
-      const cx = x0 + slot * i + slot / 2, x = cx - bw / 2;
-      const top = Math.min(y(v), base - 1), rad = Math.min(4, (base - top) / 2);
+      if (typical > 0 && (r.views || 0) / typical >= 2) s += `<ellipse cx="${pts[i][0]}" cy="${pts[i][1]}" rx="48" ry="${base - pts[i][1] + 10}" fill="url(#${id}h)"/>`;
+    });
+    s += `</g><path class="fx-aln" d="${line}" filter="url(#${id}f)"/>`;
+    if (typical) s += `<line class="fx-typ" x1="${L}" x2="${W}" y1="${y(typical)}" y2="${y(typical)}"/>`;
+    items.forEach((r, i) => {
+      const v = r.views || 0, mult = typical > 0 ? v / typical : null, hot = mult >= 2, [cx, cy] = pts[i];
       const when = ytDateTime(r.publishedAt);
       const tip = [`${when.slice(0, 5)} ${Number(when.slice(11, 13))}h · ${ytShortCount(v)} views`, mult != null ? `${ytFmtX(mult)} o típico` : null].filter(Boolean).join(" · ");
-      s += `<g class="fx-go" data-fx-act="open" data-fx-code="${r.id}"><path class="fx-bar${mult >= 2 ? " fx-hotbar" : ""}" d="M${x} ${base}V${top + rad}q0-${rad} ${rad}-${rad}h${bw - 2 * rad}q${rad} 0 ${rad} ${rad}V${base}z"><title>${xrayEsc(tip)}</title></path></g>`;
-      if (v > max) s += `<path class="fx-cut" d="M${x - 1} ${top + 14}l${bw + 2} -5M${x - 1} ${top + 19}l${bw + 2} -5"/>`;
-      s += `<text x="${cx}" y="${top - 5}" text-anchor="middle" class="fx-lab">${ytShortCount(v)}</text>`;
+      // The first and last labels lean inward so they stay inside the card.
+      const anc = n > 1 && i === n - 1 ? "end" : n > 1 && i === 0 ? "start" : "middle";
+      const lx = cx + (anc === "end" ? 6 : anc === "start" ? -6 : 0);
+      s += `<g class="fx-go" data-fx-act="open" data-fx-code="${r.id}"><circle class="fx-hitz" cx="${cx}" cy="${cy}" r="13"/>`
+        + (hot ? `<circle class="fx-hglow" cx="${cx}" cy="${cy}" r="9"/><circle class="fx-pt fx-pthot" cx="${cx}" cy="${cy}" r="4.5"/>` : `<circle class="fx-pt" cx="${cx}" cy="${cy}" r="3"/>`)
+        + `<title>${xrayEsc(tip)}</title></g>`;
+      s += `<text x="${lx}" y="${cy - (hot ? 11 : 9)}" text-anchor="${anc}" class="fx-lab fx-halo${hot ? " fx-labhot" : ""}">${v > max ? "↑ " : ""}${ytShortCount(v)}${hot ? ` · ${ytFmtX(mult)}` : ""}</text>`;
       s += `<text x="${cx}" y="${base + 14}" text-anchor="middle">${when.slice(0, 5)}</text>`;
     });
-    if (typical) s += `<line class="fx-typ" x1="${L}" x2="${W}" y1="${y(typical)}" y2="${y(typical)}"/>`;
     return s + "</svg>";
   }
   function xrPanelHTML(c) {
@@ -2170,7 +2206,7 @@ function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
     const tile = (h, n, p, title = "") => `<div class="fx-tile"${title ? ` title="${title}"` : ""}><h3>${h}</h3><div class="fx-n">${n}</div><p>${p}</p></div>`;
     const pace = (p) => (p ? `${p.atLeast ? "≥ " : ""}${String(p.perWeek).replace(".", ",")}` : "—");
     const chart = (items, typical, one, many) => `<div class="fx-card"><h4>Últimos ${items.length} ${items.length === 1 ? one : many} <span>views de cada um · tracejado = típico (${ytShortCount(typical)})</span></h4>`
-      + (items.length ? xrBarsSvg([...items].reverse(), typical, `Views dos últimos ${many}`) : `<div class="fx-empty-ch">Nenhum ${one} no canal.</div>`) + "</div>";
+      + (items.length ? xrAreaSvg([...items].reverse(), typical, `Views dos últimos ${many}`, one === "Short" ? "s" : "l") : `<div class="fx-empty-ch">Nenhum ${one} no canal.</div>`) + "</div>";
     const top = [...longs, ...shorts].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
     const light = top ? `<canvas class="fx-light" width="32" height="40" data-src="https://i.ytimg.com/vi/${top.id}/mqdefault.jpg" aria-hidden="true"></canvas>` : "";
     return `${light}<div class="fx-top"><span class="fx-mark"><i></i>Raio-x do canal</span><span class="fx-meta">Só o que a página e o RSS mostram · sem histórico</span><span class="fx-sp"></span>`
@@ -2272,6 +2308,15 @@ function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
       #fbw-xray .fx-row2.yt-row2{grid-template-columns:1fr 1fr}
       #fbw-xray .fx-tiles.yt-tiles4{grid-template-columns:repeat(4,minmax(0,1fr))}
       #fbw-xray{margin:16px 0 8px}
+      #fbw-xray .fx-aln{fill:none;stroke:#8ecae6;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+      #fbw-xray .fx-pt{fill:#8ecae6;stroke:#1e2430;stroke-width:1.5}
+      #fbw-xray .fx-pt.fx-pthot{fill:#f2cf94;stroke-width:2}
+      #fbw-xray .fx-hglow{fill:#e0a548;opacity:.18}
+      #fbw-xray .fx-hitz{fill:transparent}
+      #fbw-xray .fx-go:hover .fx-pt{fill:#fff}
+      #fbw-xray .fx-go:hover .fx-pt.fx-pthot{fill:#fbe7c0}
+      #fbw-xray .fx-ch .fx-halo{paint-order:stroke;stroke:#1b2230;stroke-width:3.5px;stroke-linejoin:round}
+      #fbw-xray .fx-ch .fx-labhot{fill:#fbe7c0}
       ${RAIL_CSS}
       ${YT_STRIP_CSS}`;
     (document.head || document.documentElement).appendChild(s);
