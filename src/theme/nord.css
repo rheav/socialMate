@@ -1,4 +1,4 @@
-/* GERADO por libs/nord-theme v1.0.0 — não edite aqui.
+/* GERADO por libs/nord-theme v1.5.0 — não edite aqui.
    Mude ~/Code/libs/nord-theme/nord.css e rode `npm run sync` lá. */
 
 /* ---- Paleta Nord, com a aurora ligada ----
@@ -49,6 +49,18 @@
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Movimento (MOVIMENTO.md): a curva de sair e os tempos das trocas de tela.
+   Fora do @theme para existirem sempre, usados ou não por uma utilidade. */
+:root {
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  --dur-hover: 150ms;
+  --dur-menu: 200ms;
+  --dur-exit: 200ms;
+  --dur-page: 300ms;
+  --dur-sheet: 400ms;
+  --dur-hero: 460ms;
 }
 
 /* Tokens semânticos do shadcn, escritos em Nord. */
@@ -182,4 +194,91 @@
     --value(--color-*) calc(100% - (100% - --modifier(integer) * 1%) * var(--text-fade, 1)),
     transparent
   );
+}
+
+/* ---- Menu de vidro (desde 1.5.0) ----
+   O menu da casa: o do botão direito do Studio e do Flow no UGC Factory
+   (aprovado em 2026-12-09), para todo menu que abre de um botão ou do botão
+   direito, em todos os apps. Vidro a 62%: a sala aparece por trás.
+     <div role="menu" class="glass-menu">
+       <div class="glass-menu-label">3 imagens marcadas</div>
+       <button role="menuitem" class="glass-menu-item"><svg/>Duplicar<span class="glass-menu-kbd">⌘D</span></button>
+       <button role="menuitem" class="glass-menu-item" aria-disabled="true">Não se aplica agora</button>
+       <div role="separator" class="glass-menu-sep"></div>
+       <button role="menuitem" class="glass-menu-item is-danger">Excluir</button>
+     </div>
+   Regras: o item destrutivo vai por último, depois de um separador; o que não
+   vale agora aparece apagado, não some. Ativo: hover, foco, `.is-hot` ou
+   `data-highlighted` (Radix/Base UI). Chave liga/desliga: `.glass-menu-switch`
+   + `.is-on` ou `aria-checked="true"` no item. */
+:root {
+  --glass-menu-bg: color-mix(in oklab, #232836 62%, transparent);
+  --glass-menu-edge: 0 12px 32px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(236 239 244 / 0.1);
+  --glass-menu-line: rgb(236 239 244 / 0.1);
+  --glass-menu-hot: color-mix(in oklab, var(--primary) 16%, transparent);
+
+  @variant light {
+    --glass-menu-bg: rgb(255 255 255 / 0.82);
+    --glass-menu-edge: 0 12px 32px rgb(35 42 55 / 0.18), inset 0 0 0 1px color-mix(in oklab, #3d4a68 14%, transparent);
+    --glass-menu-line: color-mix(in oklab, #3d4a68 12%, transparent);
+  }
+}
+
+@layer components {
+  .glass-menu {
+    min-width: 14rem;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--glass-menu-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow: var(--glass-menu-edge);
+    color: var(--popover-foreground);
+    font-size: 12.5px;
+    line-height: 1.4;
+    animation: glass-menu-pop 0.12s ease-out;
+  }
+  .glass-menu-item {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+  }
+  .glass-menu-item > svg { width: 15px; height: 15px; flex: none; color: var(--muted-foreground); pointer-events: none; }
+  .glass-menu-item:is(:hover, :focus-visible, .is-hot, [data-highlighted]) { background: var(--glass-menu-hot); }
+  .glass-menu-item:is(.is-danger, [data-variant="destructive"]),
+  .glass-menu-item:is(.is-danger, [data-variant="destructive"]) > svg { color: var(--destructive); }
+  .glass-menu-item:is(.is-danger, [data-variant="destructive"]):is(:hover, :focus-visible, .is-hot, [data-highlighted]) {
+    background: color-mix(in oklab, var(--destructive) 16%, transparent);
+  }
+  .glass-menu-item:is(.is-off, :disabled, [aria-disabled="true"], [data-disabled]) { opacity: 0.42; pointer-events: none; }
+  .glass-menu-label { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 9px 4px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+  .glass-menu-sep { height: 1px; margin: 4px 6px; background: var(--glass-menu-line); }
+  .glass-menu-kbd { margin-left: auto; padding-left: 18px; font-size: 11px; letter-spacing: 0.06em; color: var(--muted-foreground); }
+  .glass-menu-switch { position: relative; flex: none; width: 24px; height: 14px; margin-left: auto; border-radius: 8px; background: color-mix(in oklab, var(--foreground) 18%, transparent); transition: background-color 0.15s; }
+  .glass-menu-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--foreground); transition: transform 0.15s; }
+  :is(.glass-menu-switch.is-on, [aria-checked="true"] > .glass-menu-switch) { background: var(--primary); }
+  :is(.glass-menu-switch.is-on, [aria-checked="true"] > .glass-menu-switch)::after { transform: translateX(10px); background: var(--background); }
+}
+
+@keyframes glass-menu-pop { from { opacity: 0; transform: scale(0.96); } }
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-menu-bg: #232836; @variant light { --glass-menu-bg: #ffffff; } }
+  .glass-menu { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-menu { animation: none; }
 }
