@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Baixar este frame — mockup para aprovar</title>
+<style>
+/* ---- Página do mockup (não é da extensão) ---- */
+:root{--ink:#eceff4;--dim:#aeb9cd;--mute:#7d889c;--acc:#8ecae6;--ok:#b2dba4;--warn:#f2cf94;--bg:#1b1f27;--card:#232833;--line:rgba(217,224,238,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--dim);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+.page{width:1520px;margin:0 auto;padding:40px 0 72px}
+h1{margin:0 0 6px;color:var(--ink);font-size:28px;letter-spacing:-.01em}
+.lead{max-width:980px;margin:0;font-size:15px}
+.lead b{color:var(--ink)}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.choice{padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.choice h4{margin:0 0 6px;color:var(--ink);font-size:13px}
+.choice h4 span{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border-radius:6px;background:rgba(142,202,230,.2);color:var(--acc);font-size:11px}
+.choice p{margin:0;font-size:12.5px}
+code{font:12px/1.4 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;word-break:break-all}
+.notes{margin:14px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--mute)}
+.notes li{margin:2px 0}
+section.plat{margin-top:54px}
+.plat h2{margin:0;color:var(--ink);font-size:20px}
+.plat .where{margin:2px 0 16px;font-size:13px}
+.grid4{display:grid;grid-template-columns:repeat(4,362px);gap:24px;align-items:start}
+.grid2{display:grid;grid-template-columns:repeat(2,748px);gap:24px;align-items:start}
+.col h3{margin:0 0 8px;font:700 11.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.col h3 i{font-style:normal;color:var(--mute);font-weight:600;letter-spacing:.04em}
+.cap{margin:10px 0 0;font-size:12.5px;line-height:1.45}
+.after{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:9px;background:rgba(35,40,51,.97);
+  border:1px solid rgba(217,224,238,.16);font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink)}
+.pill svg{width:14px;height:14px}
+.pill.ok{color:var(--ok)}
+.file{margin-top:16px;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:12.5px}
+.file b{color:var(--ink);font-weight:600}
+
+/* Palco: um player. O trilho e as etiquetas estão em tamanho real; o vídeo, um pouco reduzido. */
+.stage{position:relative;overflow:hidden;border-radius:10px;background:#000}
+.stage>.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.v{width:362px;height:644px}
+.w{width:748px;height:421px;border-radius:12px}
+.yt-page{position:relative;width:362px;height:572px;padding:12px 0 12px 54px;background:#fff;border-radius:10px}
+.yt-page .stage{width:308px;height:548px;border-radius:12px}
+.mock-rail{position:absolute;z-index:6}
+.paused-ico{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;
+  background:rgba(0,0,0,.42);display:grid;place-items:center;z-index:2}
+.paused-ico svg{width:30px;height:30px;margin-left:4px;fill:#fff}
+
+/* Cromo das redes desenhado por cima das fotos (Instagram e Facebook não foram abertos ao vivo). */
+.foot{position:absolute;left:0;right:0;bottom:0;padding:70px 14px 30px;z-index:1;color:#fff;
+  background:linear-gradient(transparent,rgba(0,0,0,.6));font:13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.foot .who{display:flex;align-items:center;gap:8px;font-weight:600}
+.foot .av{width:26px;height:26px;border-radius:50%;background:#c9b8a6;border:1.5px solid rgba(255,255,255,.8)}
+.foot .fol{padding:3px 9px;border:1px solid rgba(255,255,255,.7);border-radius:7px;font-size:12px}
+.foot p{margin:6px 0 0;font-size:12.5px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ig-mute{position:absolute;right:12px;top:12px;z-index:2;width:28px;height:28px;border-radius:50%;background:rgba(38,38,38,.75);display:grid;place-items:center}
+.ig-mute svg,.fb-ctl svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fb-ctl{position:absolute;left:12px;top:12px;z-index:2;display:flex;gap:14px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.fb-ctl svg{width:20px;height:20px}
+.fb-bar{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:2;background:rgba(255,255,255,.3)}
+.fb-bar i{position:absolute;left:0;top:0;bottom:0;background:#fff}
+
+/* ---- railTheme.js RAIL_CSS (botões do trilho), copiado como está ---- */
+.sw-ra{display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:16px;background:rgba(34,39,50,.86);
+  border:1px solid rgba(217,224,238,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  transition:opacity .18s ease-out,transform .18s cubic-bezier(.2,.8,.2,1)}
+.sw-ra-sep{height:1px;margin:2px 6px;background:rgba(217,224,238,.16)}
+.sw-rb{position:relative;display:grid;place-items:center;width:30px;height:30px;min-width:0;margin:0;padding:0;border:0;
+  border-radius:12px;background:transparent;box-shadow:none;color:#eceff4;cursor:pointer;font-family:inherit;
+  font-size:10px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;transition:background-color .12s,color .12s}
+.sw-rb:hover{background:rgba(255,255,255,.09)}
+.sw-rb:focus-visible{outline:2px solid #8ecae6;outline-offset:1px}
+.sw-rb svg{display:block;width:16px;height:16px}
+.sw-rb.sw-accent{color:#8ecae6}
+.sw-rb:is(.ok,[data-flash="ok"],[data-state="done"]){color:#b2dba4}
+.sw-rb-lbl{position:absolute;left:calc(100% + 12px);top:50%;z-index:1;transform:translate(-4px,-50%);
+  opacity:0;pointer-events:none;white-space:nowrap;padding:7px 10px;border-radius:9px;background:rgba(35,40,51,.97);
+  border:1px solid rgba(217,224,238,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.32),0 1px 3px rgba(0,0,0,.3);color:#eceff4;font:600 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;letter-spacing:0;text-shadow:none;
+  transition:opacity .1s ease-in,transform .1s ease-in}
+.sw-rb:is(:hover,:focus-visible,[data-flash]) .sw-rb-lbl{opacity:1;
+  transform:translate(0,-50%);transition:opacity .16s ease-out,transform .16s cubic-bezier(.2,.8,.2,1)}
+.sw-rb[data-flash="ok"] .sw-rb-lbl{color:#b2dba4}
+/* bridge.js: a barra de progresso do Instagram (#sw-ig-layer .sw-bar) */
+.sw-bar{position:absolute;left:10px;right:10px;bottom:4px;height:18px;display:flex;align-items:flex-end;z-index:3}
+.sw-bar-track{position:relative;width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+.sw-bar-buf{position:absolute;inset:0;transform-origin:left;background:rgba(255,255,255,.35)}
+.sw-bar-fill{position:absolute;inset:0;transform-origin:left;background:#8ecae6}
+/* txLang.js TX_LANG_CSS: o selo BR do Transcrever e o menu BR/EN (o menu da opção B usa o mesmo visual) */
+.fbw-lang-badge{position:absolute;right:1px;bottom:2px;padding:1.5px 2.5px;border-radius:4px;display:grid;place-items:center;
+  background:#8ecae6;color:#232833;font:800 7.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.02em;pointer-events:none}
+.fbw-lang-menu{position:absolute;z-index:8;display:grid;gap:2px;padding:4px;border-radius:12px;
+  background:rgba(35,40,51,.97);border:1px solid rgba(217,224,238,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 28px rgba(0,0,0,.4);
+  font:600 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;color:#eceff4}
+.fbw-lang-menu .it{display:flex;align-items:center;height:28px;border-radius:8px;color:#aeb9cd;padding:0 9px;cursor:pointer;white-space:nowrap}
+.fbw-lang-menu .it:hover{background:rgba(255,255,255,.08);color:#eceff4}
+.fbw-lang-menu .it.active{background:rgba(142,202,230,.2);color:#8ecae6}
+
+/* ---- NOVO: o botão "Baixar este frame" ---- */
+/* Pausado: o mesmo azul do item ativo do menu BR/EN, e a etiqueta fica à vista. */
+.sw-rb.sw-frame-on{color:#8ecae6;background:rgba(142,202,230,.2)}
+.sw-rb.sw-frame-on .sw-rb-lbl,.sw-rb.show-lbl .sw-rb-lbl{opacity:1;transform:translate(0,-50%)}
+.sw-rb.sw-menu-open .sw-rb-lbl{opacity:0}
+.sw-frame-tag{color:#aeb9cd;font-variant-numeric:tabular-nums}
+.sw-frame-tag b{color:#8ecae6;font-weight:700}
+.fbw-frame-menu{width:236px}
+.fbw-frame-menu .hd{padding:6px 9px 7px;color:#7d889c;font-weight:600;font-size:11px;font-variant-numeric:tabular-nums;border-bottom:1px solid rgba(217,224,238,.1);margin-bottom:2px}
+.fbw-frame-menu .hd b{color:#8ecae6}
+</style>
+</head>
+<body>
+<div class="page">
+  <header id="topo">
+  <h1>Baixar este frame</h1>
+  <p class="lead">Um botão novo no trilho dos players de vídeo (Instagram, Facebook, TikTok e YouTube): <b>dá play, pausa no quadro bom e baixa aquele quadro</b> como imagem, para usar depois como fonte (por exemplo no Flow do ugc-factory). O ícone é a câmera (Lucide <code>camera</code>). Trilho, etiquetas e menu usam o CSS real da extensão; o vídeo aparece um pouco reduzido.</p>
+
+  <div class="choices">
+    <div class="choice"><h4><span>1</span>A ou B</h4><p><b>A:</b> um clique baixa o PNG; um 2º botão (azul, abaixo da linha) manda às Fontes. <b>B:</b> um botão só, que abre o menu Baixar PNG / Mandar para Fontes / Copiar imagem.</p></div>
+    <div class="choice"><h4><span>2</span>Nome do arquivo</h4><p>O mesmo começo do vídeo baixado hoje em cada rede + o tempo: <code>miriamlewistarot-ig-Df-I4jEOg6g-00m12s400.png</code>. Ou um padrão único: <code>instagram-Df-I4jEOg6g-00m12s400.png</code>.</p></div>
+    <div class="choice"><h4><span>3</span>Clique com o vídeo tocando</h4><p>Pausa e pega o quadro daquele instante (sugerido), ou o botão só faz algo com o vídeo pausado.</p></div>
+    <div class="choice"><h4><span>4</span>Atalho (fora deste pedido)</h4><p>A extensão não tem atalho de teclado nesses players hoje. Opção para depois: uma tecla que baixa o frame com o vídeo pausado.</p></div>
+  </div>
+  <ul class="notes">
+    <li>Resolução da etiqueta = a do vídeo que está tocando; o PNG sai nela, não no tamanho da tela.</li>
+    <li>Versão pública da extensão: sem "Mandar para Fontes" (as Fontes só existem na versão privada).</li>
+    <li>YouTube: com o vídeo pausado, as teclas <code>,</code> e <code>.</code> do próprio YouTube voltam e avançam um quadro, para acertar o frame antes de baixar.</li>
+  </ul>
+  </header>
+
+  <div id="sections"></div>
+</div>
+
+<script>
+// Ícones: OVERLAY_ICONS da extensão (bridge.js / railTheme) + Lucide "camera".
+const ICON = {
+  save:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  img:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  tx:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  voice:'<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  msg:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  imgplus:'<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><circle cx="9" cy="9" r="2"/>',
+  ok:'<polyline points="20 6 9 17 4 12"/>',
+  camera:'<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
+};
+const svg = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15">${ICON[n]}</svg>`;
+const btn = (icon, label, cls = "", attrs = "", extra = "") =>
+  `<button class="sw-rb ${cls}" type="button" ${attrs}>${svg(icon)}${extra}<span class="sw-rb-lbl" aria-hidden="true">${label}</span></button>`;
+
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>';
+const MUTE = '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
+const PAUSE_FB = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+const PLAY_FB = '<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>';
+
+// Cada rede: o trilho de hoje (na ordem do código) com a câmera onde ela entra.
+const P = [
+  { key: "ig", name: "Instagram — reel", kind: "v", img: "img/ig-reel.jpg",
+    where: "Trilho no canto de cima à esquerda, dentro do player, como hoje (bridge.js, buildActs). A câmera entra logo depois de “Baixar miniatura”.",
+    rail: { left: 8, top: 8 }, t: "00:12,4", res: "1080×1920",
+    items: [["save", "Salvar na Biblioteca"], ["dl", "Baixar mídia"], ["img", "Baixar miniatura"], "CAM", ["tx", "Transcrever este reel", "BR"], ["voice", "Extrair voz (remover música)"], "SEP", ["imgplus", "Mandar a capa às Fontes", "acc"], "FF"],
+    file: "miriamlewistarot-ig-Df-I4jEOg6g-00m12s400.png", alt: "instagram-Df-I4jEOg6g-00m12s400.png",
+    chrome: () => `<span class="ig-mute">${MUTE}</span>
+      <div class="foot"><div class="who"><span class="av"></span>miriamlewistarot <span class="fol">Seguir</span></div><p>If your name starts with the letter A, J, M, K, C, E, S, L, R, T, or H…</p></div>
+      <div class="sw-bar"><div class="sw-bar-track"><div class="sw-bar-buf" style="transform:scaleX(.42)"></div><div class="sw-bar-fill" style="transform:scaleX(.088)"></div></div></div>`,
+    src: "Quadro: reel real do acervo (@miriamlewistarot). Cromo do Instagram desenhado; a barra azul embaixo é a da extensão." },
+  { key: "fb", name: "Facebook — reel", kind: "v", img: "img/fb-reel.jpg",
+    where: "Trilho do player de reels (52 px do topo, abaixo dos controles do Facebook). O Facebook ainda não tem o botão das Fontes: na opção A ele entra junto.",
+    rail: { left: 10, top: 52 }, t: "00:21,7", res: "1080×1920",
+    items: [["save", "Salvar na biblioteca"], ["dl", "Baixar vídeo"], ["tx", "Transcrever vídeo", "BR"], ["msg", "Coletar comentários"], ["img", "Baixar miniatura"], "CAM", ["voice", "Extrair voz (remover música)"], ["link", "Copiar link"], "FF"],
+    file: "Ava Okafor-fb-&lt;id do reel&gt;-00m21s700.png", alt: "facebook-&lt;id do reel&gt;-00m21s700.png",
+    chrome: (paused) => `<span class="fb-ctl">${paused ? PLAY_FB : PAUSE_FB}${MUTE}</span>
+      <div class="foot"><div class="who"><span class="av"></span>Ava Okafor <span class="fol">Seguir</span></div><p>Pick a card. 1 ou 2?</p></div>
+      <div class="fb-bar"><i style="width:14.2%"></i></div>`,
+    src: "Quadro: reel real do acervo (é do Instagram; o Facebook não foi aberto ao vivo). Cromo do Facebook desenhado." },
+  { key: "tt", name: "TikTok — vídeo", kind: "v", img: "img/tt-video.jpg",
+    where: "Trilho dentro do vídeo, canto de cima à esquerda, como o código põe hoje nesta tela (tt-relay.js, placeTtRails).",
+    rail: { left: 8, top: 8 }, t: "00:12,4", res: "1080×1920",
+    items: [["save", "Salvar na Biblioteca"], ["dl", "Baixar vídeo"], ["img", "Baixar miniatura"], "CAM", ["tx", "Transcrever", "BR"], ["msg", "Coletar comentários"], ["heart", "Curtir"], "SEP", ["imgplus", "Mandar a capa às Fontes", "acc"], "FF"],
+    file: "tt-happymindmentor-7709876679010798870-00m12s400.png", alt: "tiktok-7709876679010798870-00m12s400.png",
+    chrome: () => "",
+    src: "Print real de tiktok.com/@happymindmentor (vídeo pausado em 12,4 s)." },
+  { key: "ytw", name: "YouTube — vídeo (página de assistir)", kind: "w", img: "img/yt-watch.jpg", imgPaused: "img/yt-watch-pausado.jpg",
+    where: "O trilho do YouTube está sendo feito agora. Aqui ele fica no canto de cima à esquerda, dentro do player. Fora dele, à esquerda, não cabe (a página deixa 16 px). Os outros botões só dão contexto.",
+    rail: { left: 8, top: 8 }, t: "01:35,4", res: "1920×1080",
+    items: [["save", "Salvar na Biblioteca"], ["dl", "Baixar vídeo"], ["img", "Baixar miniatura"], "CAM", ["tx", "Transcrever", "BR"], "SEP", ["imgplus", "Mandar a capa às Fontes", "acc"], "FF"],
+    file: "yt-cr3ality-RBo4v3nDLDI-01m35s400.png", alt: "youtube-RBo4v3nDLDI-01m35s400.png",
+    chrome: () => "",
+    src: "Quadro: a imagem do próprio vídeo (youtube.com/watch?v=RBo4v3nDLDI, @CR3ALITY); a barra do YouTube pausada em 1:35 é do print real da página." },
+  { key: "yts", name: "YouTube — Short", kind: "s", img: "img/yt-shorts.jpg",
+    where: "No Short o trilho fica ao lado do vídeo, por fora, à esquerda (há espaço livre ali, como no TikTok com tarja). A barra de ações do YouTube continua à direita.",
+    rail: { left: 8, top: 20 }, t: "00:06,5", res: "1080×1920",
+    items: [["save", "Salvar na Biblioteca"], ["dl", "Baixar vídeo"], ["img", "Baixar miniatura"], "CAM", ["tx", "Transcrever", "BR"], "SEP", ["imgplus", "Mandar a capa às Fontes", "acc"], "FF"],
+    file: "yt-cr3ality-4CvMO3A_HDg-00m06s500.png", alt: "youtube-4CvMO3A_HDg-00m06s500.png",
+    chrome: () => "",
+    src: "Print real de youtube.com/shorts/4CvMO3A_HDg (@CR3ALITY), pausado em 6,5 s." },
+];
+
+const STATES = [
+  { id: "s1", h: "1 · Tocando", cap: "A câmera fica quieta, igual aos outros botões. Passar o mouse mostra “Baixar este frame”." },
+  { id: "s2", h: "2 · Pausado", cap: (p) => `Pausou: a câmera acende em azul e a etiqueta mostra o tempo e a resolução do quadro (${p.t} · ${p.res}). Volta ao normal quando o vídeo toca.` },
+  { id: "a", h: "3 · Clique <i>— opção A</i>", cap: "Um clique baixa o PNG na hora: a câmera fica verde e diz “Frame baixado” por 2,5 s (o retorno de hoje, flashOverlayBtn ok). O botão azul abaixo da linha manda o mesmo frame às Fontes." },
+  { id: "b", h: "3 · Clique <i>— opção B</i>", cap: "Um clique abre o menu (no visual do menu BR/EN do Transcrever). Depois da escolha, o mesmo retorno verde:" },
+];
+
+function rail(p, st) {
+  let h = "";
+  for (const it of p.items) {
+    if (it === "SEP") { h += '<span class="sw-ra-sep"></span>'; continue; }
+    if (it === "FF") {
+      // Opção A: 2º botão, só da versão privada (como o das Fontes de hoje).
+      if (st !== "a") continue;
+      if (!p.items.includes("SEP")) h += '<span class="sw-ra-sep"></span>';
+      h += btn("camera", "Mandar este frame às Fontes", "sw-accent show-lbl");
+      continue;
+    }
+    if (it === "CAM") {
+      const tag = `<span class="sw-frame-tag"><b>${p.t}</b> · ${p.res}</span>`;
+      if (st === "s1") h += btn("camera", "Baixar este frame");
+      else if (st === "s2") h += btn("camera", tag, "sw-frame-on");
+      else if (st === "a") h += btn("camera", "Frame baixado", "ok", 'data-flash="ok"');
+      else h += btn("camera", "Baixar este frame", "sw-frame-on sw-menu-open", 'data-cam="1"');
+      continue;
+    }
+    const [icon, label, flag] = it;
+    h += btn(icon, label, flag === "acc" ? "sw-accent" : "", "", flag === "BR" ? '<span class="fbw-lang-badge">BR</span>' : "");
+  }
+  return `<div class="sw-ra mock-rail" style="left:${p.rail.left}px;top:${p.rail.top}px">${h}</div>`;
+}
+
+function menu(p) {
+  return `<div class="fbw-lang-menu fbw-frame-menu" role="menu">
+    <div class="hd">Frame <b>${p.t}</b> · ${p.res}</div>
+    <div class="it active">Baixar PNG</div>
+    <div class="it">Mandar para Fontes (ugc-factory)</div>
+    <div class="it">Copiar imagem</div></div>`;
+}
+
+function stage(p, st) {
+  const paused = st !== "s1";
+  const img = paused && p.imgPaused ? p.imgPaused : p.img;
+  const ico = paused && p.kind !== "w" ? `<span class="paused-ico">${PLAY}</span>` : "";
+  const cls = p.kind === "w" ? "w" : p.kind === "v" ? "v" : "";
+  const player = `<div class="stage ${cls}"><img class="frame" src="${img}" alt="">${p.chrome(paused)}${ico}${p.kind !== "s" ? rail(p, st) : ""}${p.kind !== "s" && st === "b" ? menu(p) : ""}</div>`;
+  if (p.kind !== "s") return player;
+  return `<div class="yt-page">${rail(p, st)}${player}${st === "b" ? menu(p) : ""}</div>`;
+}
+
+const out = [];
+for (const p of P) {
+  const cols = STATES.map((s) => {
+    const cap = typeof s.cap === "function" ? s.cap(p) : s.cap;
+    const after = s.id === "b"
+      ? `<div class="after"><span class="pill ok">${svg("camera")} Frame baixado</span><span class="pill ok">Nas Fontes</span><span class="pill ok">Imagem copiada</span></div>`
+      : "";
+    return `<div class="col"><h3>${s.h}</h3>${stage(p, s.id)}<p class="cap">${cap}</p>${after}</div>`;
+  }).join("");
+  out.push(`<section class="plat" id="${p.key}"><h2>${p.name}</h2><p class="where">${p.where}</p>
+    <div class="${p.kind === "w" ? "grid2" : "grid4"}">${cols}</div>
+    <div class="file"><b>Arquivo:</b> <code>${p.file}</code> &nbsp;·&nbsp; padrão único: <code>${p.alt}</code> &nbsp;·&nbsp; vai para a mesma pasta das miniaturas. <span style="color:var(--mute)">${p.src}</span></div>
+  </section>`);
+}
+document.getElementById("sections").innerHTML = out.join("");
+
+// Menu da opção B: ao lado da câmera, à direita (o rótulo dos botões também abre para a direita).
+for (const cam of document.querySelectorAll('[data-cam="1"]')) {
+  const host = cam.closest(".yt-page") || cam.closest(".stage");
+  const m = host.querySelector(".fbw-frame-menu");
+  const hr = host.getBoundingClientRect(), cr = cam.getBoundingClientRect();
+  m.style.left = Math.round(cr.right - hr.left + 10) + "px";
+  m.style.top = Math.round(cr.top - hr.top - 4) + "px";
+}
+</script>
+</body>
+</html>
