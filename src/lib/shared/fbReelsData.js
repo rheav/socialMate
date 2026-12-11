@@ -38,7 +38,7 @@ export function parseFbReels(input, activeId = null) {
   const records = new Map(), videos = new Map(), edgeIds = new Map();
   const empty = id => ({ id, views: null, likes: null, comments: null, shares: null,
     taken_at: null, created_at: null, duration: null, caption: null, aiLabel: null, audioTitle: null, audioOriginal: null, authorName: null,
-    authorId: null, authorUrl: null, thumb: null, progressive: null, audio: null, captions: [],
+    authorId: null, authorUrl: null, thumb: null, progressive: null, hd: null, audio: null, captions: [],
     sourceUrl: `https://www.facebook.com/reel/${id}`, media_type: 'video' });
   function put(id, row) {
     if (!/^\d{6,}$/.test(id || '')) return;
@@ -74,7 +74,7 @@ export function parseFbReels(input, activeId = null) {
         id: o.id, views: parseCount(o.play_count_reduced ?? o.play_count),
         created_at: Number.isFinite(o.created_time) ? o.created_time : null,
         duration: delivery?.durationS || null, thumb: delivery?.thumbs?.[0] || null, cover: delivery?.cover || null,
-        progressive: delivery?.progressive || null, audio: delivery?.audio || null, captions: delivery?.captions || [],
+        progressive: delivery?.progressive || null, hd: delivery?.hd || null, audio: delivery?.audio || null, captions: delivery?.captions || [],
         audioTitle: typeof o.track_title === 'string' ? o.track_title : null,
         audioOriginal: typeof o.is_original_audio_on_facebook === 'boolean' ? o.is_original_audio_on_facebook : null,
         authorName: o.owner?.name || null, authorId: o.owner?.id || null,

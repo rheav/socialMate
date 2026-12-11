@@ -75,6 +75,7 @@ function mergeFbVideo(prev, next) {
     permalink: next.permalink || prev?.permalink || null,
     audio: next.audio || prev?.audio || null,
     progressive: next.progressive || prev?.progressive || null,
+    hd: next.hd || prev?.hd || null,
     cover: next.cover || prev?.cover || null,
     thumbs: [...new Set([...(prev?.thumbs || []), ...(next.thumbs || [])])].slice(-12),
     captions: [...new Map([...(prev?.captions || []), ...(next.captions || [])].map(c => [c.lang, c])).values()].slice(-30),
@@ -97,17 +98,25 @@ function collectFbVideos(root) {
       const thumbs = [...chosen, fbMediaUrl(o.first_frame_thumbnail)].filter(Boolean);
       let audio = null;
       let progressive = null;
+      // The largest video rendition, { url, w, h }: "Baixar este frame" opens it when the
+      // player is on less (1080p AV1 against a 720p player, measured 2026-12-11).
+      let hd = null;
       for (const row of result?.progressive_urls || []) {
         const url = fbMediaUrl(row.progressive_url);
         if (url && (!progressive || /hd/i.test(row.metadata?.quality || ""))) progressive = url;
       }
-      for (const row of result?.dash_manifests || []) {
-        if (typeof row.manifest_xml !== "string") continue;
+      // Logged out, the manifest rides in the legacy fields instead (measured 2026-12-11).
+      const manifests = [...(result?.dash_manifests || []).map(row => row.manifest_xml), legacy?.dash_manifest_xml_string];
+      for (const manifest of manifests) {
+        if (typeof manifest !== "string") continue;
         try {
-          const xml = new DOMParser().parseFromString(row.manifest_xml, "application/xml");
+          const xml = new DOMParser().parseFromString(manifest, "application/xml");
           for (const rep of xml.querySelectorAll("Representation")) {
             const mime = rep.getAttribute("mimeType") || rep.parentElement?.getAttribute("mimeType");
             if (mime?.startsWith("audio/")) audio ||= fbMediaUrl(rep.querySelector("BaseURL")?.textContent?.trim());
+            const w = Number(rep.getAttribute("width")), h = Number(rep.getAttribute("height"));
+            const url = mime?.startsWith("video/") && w && h && fbMediaUrl(rep.querySelector("BaseURL")?.textContent?.trim());
+            if (url && (!hd || w * h > hd.w * hd.h)) hd = { url, w, h };
           }
         } catch { /* Keep progressive/fallback when a manifest is malformed. */ }
       }
@@ -128,9 +137,9 @@ function collectFbVideos(root) {
       } catch {}
       const durationS = Number.isFinite(o.playable_duration_in_ms) && o.playable_duration_in_ms > 0
         ? o.playable_duration_in_ms / 1000 : null;
-      if (audio || progressive || thumbs.length || durationS || captions.length) {
+      if (audio || progressive || hd || thumbs.length || durationS || captions.length) {
         // cover: its own field, so a later fragment carrying only frame 0 cannot replace it.
-        const row = { id: o.id, durationS, permalink, audio, progressive, thumbs, cover: chosen[0] || null, captions };
+        const row = { id: o.id, durationS, permalink, audio, progressive, hd, thumbs, cover: chosen[0] || null, captions };
         records.set(o.id, mergeFbVideo(records.get(o.id), row));
       }
     }
@@ -1491,6 +1500,8 @@ const OVERLAY_ICONS = {
   viddown: '<path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9"/><path d="m8.5 7.5 6 4-6 4Z"/><path d="m14 19 3 3v-5.5"/><path d="m17 22 3-3"/>',
   // lucide "image-plus": a photo going somewhere else.
   imgplus: '<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><circle cx="9" cy="9" r="2"/>',
+  // "Baixar este frame" on the player rails: lucide "camera".
+  camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
 };
 
 // 15px is the tile-action button's glyph; the floating rails pass their own size.

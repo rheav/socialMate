@@ -16,6 +16,12 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.56.0] — 2026-12-11
+
+### Added
+- **YouTube (só na extensão, nada vai ao Hub).** Em todo card de vídeo (aba Vídeos, Shorts, busca, relacionados) e embaixo do título na página do vídeo e no Short: uma barra de metal com VPH · × típico · views exatas · curtidas · comentários e a data e hora exatas embaixo. O × é views ÷ mediana dos 10 últimos vídeos do mesmo formato (Short ou longo) do canal e tinge a barra pela escala do vidIQ (azul ≥ 2×, roxo ≥ 5×, carmim ≥ 10×). Trilho no hover do card (Salvar, Baixar vídeo, Baixar miniatura, Fontes), deitado na fileira de botões na página do vídeo e ao lado do Short. Raio-x do canal embaixo do cabeçalho (views totais exatas, longos/Shorts, típico por formato, duração média, ritmo em 91 dias, data de criação). Dados lidos pelo service worker sem cookie (HTML do vídeo, `/next`, RSS UULF/UUSH, painel "…mais"), cache 1 h/6 h, 2 pedidos por vez, pausa de 5 min se o YouTube recusar; regra de sessão (id 9102) põe Origin/Referer do youtube.com só nos pedidos da extensão. Baixar vídeo: vídeo até 1080p + áudio m4a em pedaços de 2 MB, juntados no offscreen com ffmpeg (`-c copy`), teto de 300 MB (desce para 720p ou menos).
+- **Baixar este frame** (Instagram, Facebook, TikTok, YouTube vídeo e Short): câmera no trilho do player, etiqueta com tempo e resolução quando pausado, menu Baixar PNG / Mandar para Fontes (privado) / Copiar imagem; funciona pausado e tocando. Busca a resolução do arquivo quando o player está abaixo dela (IG/FB: DASH 1080p; TikTok: `hd_url`; YouTube: sobe a qualidade do player no clique e volta). Nome = padrão de cada rede + `-00m12s400.png`. `FBW_FRAME_SAVE`; `FBW_FONTES_SEND` aceita `dataUrl`.
+
 ## [1.55.0] — 2026-12-10
 
 ### Added

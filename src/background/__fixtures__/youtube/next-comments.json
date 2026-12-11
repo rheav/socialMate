@@ -1,0 +1,32 @@
+{
+ "onResponseReceivedEndpoints": [
+  {
+   "reloadContinuationItemsCommand": {
+    "targetId": "comments-section",
+    "continuationItems": [
+     {
+      "commentsHeaderRenderer": {
+       "countText": {
+        "runs": [
+         {
+          "text": "67"
+         },
+         {
+          "text": " Comments"
+         }
+        ]
+       },
+       "commentsCount": {
+        "runs": [
+         {
+          "text": "67"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

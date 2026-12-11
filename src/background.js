@@ -101,6 +101,7 @@ import { createAnalysisCollect } from "./background/analysisCollect.js";
 // @private
 import { createAnalysisRelay } from "./background/analysisRelay.js";
 import { createViralSearch } from "./background/viralSearch.js";
+import { createYoutube, headersInstaller, thumbUrls } from "./background/youtube.js";
 // @end-private
 
 // @private
@@ -1812,6 +1813,46 @@ const voiceJobs = createVoiceJobs({
   release: (blobUrl) => callOffscreen({ action: "revokeBlobUrl", blobUrl }),
 });
 
+// ---- YouTube (background/youtube.js) ----
+// The cache lives in chrome.storage.session so a grid's numbers survive the worker's sleeps.
+const ytHeaders = headersInstaller(chrome.declarativeNetRequest);
+const youtube = createYoutube({
+  prepare: ytHeaders,
+  storage: chrome.storage?.session && {
+    get: (k) => chrome.storage.session.get(k).then((r) => r[k]),
+    set: (k, v) => chrome.storage.session.set({ [k]: v }),
+  },
+});
+const ytDownloads = new Map(); // offscreen jobId -> { tabId, videoId } for the progress relay
+
+async function ytDownload(msg, tabId) {
+  const { videoId, kind, isShort } = msg;
+  if (kind === "thumb") {
+    await ytHeaders();
+    const t = thumbUrls(videoId, !!isShort);
+    const filename = resolveDownloadPath({ filename: msg.filename, kind: "thumb" }, `yt-${videoId}-thumb.jpg`);
+    if (!(await downloadViaOffscreen(t, filename))) {
+      await downloadFetchedBytes(t, filename, "image/jpeg").catch(() => { throw new Error("Miniatura indisponível para este vídeo."); });
+    }
+    return { ok: true };
+  }
+  const plan = await youtube.downloadPlan(videoId);
+  const jobId = `yt-${videoId}-${Date.now()}`;
+  ytDownloads.set(jobId, { tabId, videoId });
+  try {
+    await ensureOffscreen();
+    const res = await callOffscreen({ action: "ytMux", jobId, video: plan.video, audio: plan.audio });
+    if (!res?.success) throw new Error(res?.error || "não deu para baixar o vídeo");
+    const filename = resolveDownloadPath({ filename: msg.filename, kind: "video" }, `yt-${videoId}.mp4`);
+    const id = await chrome.downloads.download({ url: res.blobUrl, filename });
+    blobUrlByDownloadId.set(id, res.blobUrl);
+    await waitForDownload(id);
+    return { ok: true, quality: plan.quality, stepDown: !plan.best, bytes: res.bytes };
+  } finally {
+    ytDownloads.delete(jobId);
+  }
+}
+
 // ---- message router (content + panel) ----
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // ignore messages addressed to the offscreen document
@@ -2468,6 +2509,41 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             return;
           }
           await downloadFetchedBytes(msg, filename, "image/jpeg");
+          sendResponse({ ok: true });
+        } catch (e) {
+          sendResponse({ ok: false, error: e.message });
+        }
+      })();
+      return true; // async
+    }
+    // content (youtube.com) → bg: numbers, the channel's typical views, the Raio-x and downloads.
+    // Every answer is { ok, … } or { ok:false, error } with the error in plain Portuguese.
+    case "FBW_YT_STATS":
+    case "FBW_YT_BASELINE":
+    case "FBW_YT_CHANNEL":
+    case "FBW_YT_DOWNLOAD": {
+      const run = {
+        FBW_YT_STATS: () => youtube.stats(msg.ids).then((stats) => ({ ok: true, stats })),
+        FBW_YT_BASELINE: () => youtube.baseline(msg.channelId).then((b) => ({ ok: true, ...b })),
+        FBW_YT_CHANNEL: () => youtube.channel(msg.channelId).then((channel) => ({ ok: true, channel })),
+        FBW_YT_DOWNLOAD: () => ytDownload(msg, sender?.tab?.id),
+      }[msg.type];
+      run().then(sendResponse, (e) => sendResponse({ ok: false, error: String(e?.message || e) }));
+      return true; // async
+    }
+    // offscreen → bg → the tab that asked: { videoId, ratio } while a video downloads.
+    case "FBW_YT_DL_PROGRESS": {
+      const job = ytDownloads.get(msg.jobId);
+      if (job) notifyTab(job.tabId, { type: "FBW_YT_DOWNLOAD_PROGRESS", videoId: job.videoId, ratio: msg.ratio });
+      return false;
+    }
+    // "Baixar este frame" (frameGrab.js): the PNG the page drew, saved beside that network's thumbnails.
+    case "FBW_FRAME_SAVE": {
+      (async () => {
+        try {
+          if (!/^data:image\/png;base64,/.test(msg.dataUrl || "")) throw new Error("quadro inválido");
+          const filename = resolveDownloadPath({ folder: "thumb", filename: msg.filename }, `frame-${Date.now()}.png`);
+          await waitForDownload(await chrome.downloads.download({ url: msg.dataUrl, filename }));
           sendResponse({ ok: true });
         } catch (e) {
           sendResponse({ ok: false, error: e.message });

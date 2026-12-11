@@ -18,6 +18,7 @@ import { whisperTranscriptLanguage } from "@/lib/transcriptionLanguage.js";
 import { txProgressPercent, whisperInferRatio } from "@/lib/transcriptionProgress.js";
 import { cleanChunks } from "@/lib/transcriptJobs.js";
 import { createZipJobs } from "@/lib/zipJobs.js";
+import { fetchChunked } from "../background/youtube.js";
 
 // Whisper runs in a dedicated module worker (transcribe.worker.js) so its heavy WASM
 // compute stays OFF the shared extension main thread — otherwise it freezes the side
@@ -439,6 +440,37 @@ async function muxDownload(videoUrl, audioUrl, videoId) {
   return { blobUrl, filename: `fb-${videoId}.mp4` };
 }
 
+// YouTube (background/youtube.js picked the formats): video and audio arrive apart from googlevideo, in
+// 2 MB Range chunks (a whole-file GET is throttled to ~2x real time), and are joined by stream copy.
+// Progress goes to the worker as FBW_YT_DL_PROGRESS, which also keeps the worker awake meanwhile.
+async function ytMux({ jobId, video, audio }) {
+  let got = 0;
+  let last = 0;
+  const total = video.size + audio.size;
+  const onBytes = (n) => {
+    got += n;
+    if (Date.now() - last < 1000) return;
+    last = Date.now();
+    chrome.runtime.sendMessage({ type: "FBW_YT_DL_PROGRESS", jobId, ratio: got / total }).catch(() => {});
+  };
+  const delta = () => { let prev = 0; return (done) => { onBytes(done - prev); prev = done; }; };
+  const [v, a] = await Promise.all([
+    fetchChunked(video.url, video.size, { onBytes: delta() }),
+    fetchChunked(audio.url, audio.size, { onBytes: delta() }),
+  ]);
+  const fm = await getFfmpeg();
+  await fm.writeFile("ytv.mp4", v);
+  await fm.writeFile("yta.m4a", a);
+  try {
+    await fm.exec(["-i", "ytv.mp4", "-i", "yta.m4a", "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", "yt.mp4"]);
+    const out = await fm.readFile("yt.mp4");
+    if (!out?.length) throw new Error("não deu para juntar o vídeo e o áudio");
+    return { blobUrl: pinBlobUrl(URL.createObjectURL(new Blob([out], { type: "video/mp4" }))), bytes: out.length };
+  } finally {
+    for (const f of ["ytv.mp4", "yta.m4a", "yt.mp4"]) await fm.deleteFile(f).catch(() => {});
+  }
+}
+
 // Same trick for a plain media fetch. The SW used to buffer a saved photo as a
 // base64 data: URL — the bytes, the binary string and the base64 string all
 // resident at once, roughly 3x the file, per photo — because it has no
@@ -609,6 +641,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.action === "muxDownload") {
     job(sendResponse, () => queueFfmpeg(() => muxDownload(msg.videoUrl, msg.audioUrl, msg.videoId)));
+    return true;
+  }
+  if (msg.action === "ytMux") {
+    // Queued with the other ffmpeg jobs, fetch included: two long downloads never sit in memory at once.
+    job(sendResponse, () => queueFfmpeg(() => ytMux(msg)));
     return true;
   }
   if (msg.action === "fetchToBlobUrl") {

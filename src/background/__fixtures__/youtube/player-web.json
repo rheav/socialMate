@@ -1,0 +1,50 @@
+{
+ "long": {
+  "playabilityStatus": {
+   "status": "UNPLAYABLE"
+  },
+  "videoDetails": {
+   "videoId": "RBo4v3nDLDI",
+   "title": "this is the one and ONLY shot you have. don't waste it on THIS",
+   "lengthSeconds": "701",
+   "channelId": "UC_TCwFo6IPqCmiuLJ_N2W9g",
+   "viewCount": "18742"
+  },
+  "microformat": {
+   "playerMicroformatRenderer": {
+    "lengthSeconds": "702",
+    "externalChannelId": "UC_TCwFo6IPqCmiuLJ_N2W9g",
+    "viewCount": "18742",
+    "publishDate": "2026-12-05T10:11:30-08:00",
+    "uploadDate": "2026-12-05T10:11:30-08:00",
+    "isShortsEligible": false,
+    "likeCount": "546",
+    "canonicalUrl": "https://www.youtube.com/watch?v=RBo4v3nDLDI"
+   }
+  }
+ },
+ "short": {
+  "playabilityStatus": {
+   "status": "UNPLAYABLE"
+  },
+  "videoDetails": {
+   "videoId": "4CvMO3A_HDg",
+   "title": "Words have the ability to create or destroy life. Choose wisely.",
+   "lengthSeconds": "109",
+   "channelId": "UC_TCwFo6IPqCmiuLJ_N2W9g",
+   "viewCount": "1154"
+  },
+  "microformat": {
+   "playerMicroformatRenderer": {
+    "lengthSeconds": "109",
+    "externalChannelId": "UC_TCwFo6IPqCmiuLJ_N2W9g",
+    "viewCount": "1154",
+    "publishDate": "2026-12-01T06:45:22-08:00",
+    "uploadDate": "2026-12-01T06:45:22-08:00",
+    "isShortsEligible": true,
+    "likeCount": "88",
+    "canonicalUrl": "https://www.youtube.com/shorts/4CvMO3A_HDg"
+   }
+  }
+ }
+}

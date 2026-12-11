@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?playlist_id=UULF_TCwFo6IPqCmiuLJ_N2W9g"/>
+ <id>yt:playlist:UULF_TCwFo6IPqCmiuLJ_N2W9g</id>
+ <yt:playlistId>UULF_TCwFo6IPqCmiuLJ_N2W9g</yt:playlistId>
+ <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+ <title>Videos</title>
+ <author>
+  <name>Izzy Andrews </name>
+  <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+ </author>
+ <published>2024-12-31T22:15:20+00:00</published>
+ <entry>
+  <id>yt:video:RBo4v3nDLDI</id>
+  <yt:videoId>RBo4v3nDLDI</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>this is the one and ONLY shot you have. don't waste it on THIS</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=RBo4v3nDLDI"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-12-05T18:11:30+00:00</published>
+  <updated>2026-12-08T22:21:12+00:00</updated>
+  <media:group>
+   <media:title>this is the one and ONLY shot you have. don't waste it on THIS</media:title>
+   <media:content url="https://www.youtube.com/v/RBo4v3nDLDI?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/RBo4v3nDLDI/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="546" average="5.00" min="1" max="5"/>
+    <media:statistics views="18742"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:8u-_LKQ3yqE</id>
+  <yt:videoId>8u-_LKQ3yqE</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>how I OUTSMARTED reality to create my dream life</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=8u-_LKQ3yqE"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-11-27T20:49:29+00:00</published>
+  <updated>2026-11-30T23:37:20+00:00</updated>
+  <media:group>
+   <media:title>how I OUTSMARTED reality to create my dream life</media:title>
+   <media:content url="https://www.youtube.com/v/8u-_LKQ3yqE?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/8u-_LKQ3yqE/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="3277" average="5.00" min="1" max="5"/>
+    <media:statistics views="104594"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:AVE2Q-IulqU</id>
+  <yt:videoId>AVE2Q-IulqU</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>How to Become MAGNETIC to the Life You're Building</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=AVE2Q-IulqU"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-11-03T20:45:33+00:00</published>
+  <updated>2026-11-07T00:18:26+00:00</updated>
+  <media:group>
+   <media:title>How to Become MAGNETIC to the Life You're Building</media:title>
+   <media:content url="https://www.youtube.com/v/AVE2Q-IulqU?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/AVE2Q-IulqU/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="110" average="5.00" min="1" max="5"/>
+    <media:statistics views="2338"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:ueYorytzlTk</id>
+  <yt:videoId>ueYorytzlTk</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Why You Self Sabotage When Life Gets Good (And How to Stop)</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=ueYorytzlTk"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-10-09T20:40:01+00:00</published>
+  <updated>2026-10-13T02:44:23+00:00</updated>
+  <media:group>
+   <media:title>Why You Self Sabotage When Life Gets Good (And How to Stop)</media:title>
+   <media:content url="https://www.youtube.com/v/ueYorytzlTk?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/ueYorytzlTk/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="108" average="5.00" min="1" max="5"/>
+    <media:statistics views="5370"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Nfw-RslgmjI</id>
+  <yt:videoId>Nfw-RslgmjI</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Your 'Limits' Are a Lie. Here's How to Destroy Them Forever</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Nfw-RslgmjI"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-10-02T20:08:30+00:00</published>
+  <updated>2026-10-07T07:48:23+00:00</updated>
+  <media:group>
+   <media:title>Your 'Limits' Are a Lie. Here's How to Destroy Them Forever</media:title>
+   <media:content url="https://www.youtube.com/v/Nfw-RslgmjI?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/Nfw-RslgmjI/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="547" average="5.00" min="1" max="5"/>
+    <media:statistics views="24055"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:76oE0J7g2fw</id>
+  <yt:videoId>76oE0J7g2fw</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Once upon a time, I turned REALITY into a GAME.</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=76oE0J7g2fw"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-08-19T18:15:27+00:00</published>
+  <updated>2026-10-13T23:15:21+00:00</updated>
+  <media:group>
+   <media:title>Once upon a time, I turned REALITY into a GAME.</media:title>
+   <media:content url="https://www.youtube.com/v/76oE0J7g2fw?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/76oE0J7g2fw/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="162" average="5.00" min="1" max="5"/>
+    <media:statistics views="3866"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:YpWwm8-tf_Q</id>
+  <yt:videoId>YpWwm8-tf_Q</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>StageTalk Ep.2 - The Power Of YOU.</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=YpWwm8-tf_Q"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-08-08T15:19:49+00:00</published>
+  <updated>2026-10-13T18:43:58+00:00</updated>
+  <media:group>
+   <media:title>StageTalk Ep.2 - The Power Of YOU.</media:title>
+   <media:content url="https://www.youtube.com/v/YpWwm8-tf_Q?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/YpWwm8-tf_Q/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="264" average="5.00" min="1" max="5"/>
+    <media:statistics views="5436"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:R3kRz31liiI</id>
+  <yt:videoId>R3kRz31liiI</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>StageTalk Ep.1 - Breaking The &quot;RULES&quot; Of Reality</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=R3kRz31liiI"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-08-02T17:44:19+00:00</published>
+  <updated>2026-10-23T11:53:10+00:00</updated>
+  <media:group>
+   <media:title>StageTalk Ep.1 - Breaking The &quot;RULES&quot; Of Reality</media:title>
+   <media:content url="https://www.youtube.com/v/R3kRz31liiI?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/R3kRz31liiI/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="83" average="5.00" min="1" max="5"/>
+    <media:statistics views="1464"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Bu4np3eMrzg</id>
+  <yt:videoId>Bu4np3eMrzg</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>This ONE Question Will Change Your Reality Forever</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Bu4np3eMrzg"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-07-26T19:01:07+00:00</published>
+  <updated>2026-12-02T06:46:18+00:00</updated>
+  <media:group>
+   <media:title>This ONE Question Will Change Your Reality Forever</media:title>
+   <media:content url="https://www.youtube.com/v/Bu4np3eMrzg?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/Bu4np3eMrzg/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="212" average="5.00" min="1" max="5"/>
+    <media:statistics views="4622"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:KgiWCzfeUvQ</id>
+  <yt:videoId>KgiWCzfeUvQ</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>The Frequency That Changes EVERYTHING</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=KgiWCzfeUvQ"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-07-03T20:15:38+00:00</published>
+  <updated>2026-10-23T04:22:02+00:00</updated>
+  <media:group>
+   <media:title>The Frequency That Changes EVERYTHING</media:title>
+   <media:content url="https://www.youtube.com/v/KgiWCzfeUvQ?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/KgiWCzfeUvQ/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="164" average="5.00" min="1" max="5"/>
+    <media:statistics views="2443"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:kQarIr_-O7I</id>
+  <yt:videoId>kQarIr_-O7I</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>You Don't Need to FIND Power — You Need to REMEMBER Who You Are</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=kQarIr_-O7I"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-06-03T21:03:45+00:00</published>
+  <updated>2026-12-10T18:16:58+00:00</updated>
+  <media:group>
+   <media:title>You Don't Need to FIND Power — You Need to REMEMBER Who You Are</media:title>
+   <media:content url="https://www.youtube.com/v/kQarIr_-O7I?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/kQarIr_-O7I/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="205" average="5.00" min="1" max="5"/>
+    <media:statistics views="3629"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:FrwuAPvR0ps</id>
+  <yt:videoId>FrwuAPvR0ps</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Your Reality Obeys These Rules (Your Subconscious Mind ALREADY Knows This)</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=FrwuAPvR0ps"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-05-06T18:00:26+00:00</published>
+  <updated>2026-10-02T17:14:12+00:00</updated>
+  <media:group>
+   <media:title>Your Reality Obeys These Rules (Your Subconscious Mind ALREADY Knows This)</media:title>
+   <media:content url="https://www.youtube.com/v/FrwuAPvR0ps?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/FrwuAPvR0ps/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="174" average="5.00" min="1" max="5"/>
+    <media:statistics views="2700"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:h0ionTKxFo4</id>
+  <yt:videoId>h0ionTKxFo4</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Your 'Old' Frequency Is The ONLY Reason Your New Reality Hasn't Arrived Yet</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=h0ionTKxFo4"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-04-22T16:33:00+00:00</published>
+  <updated>2026-10-03T20:36:24+00:00</updated>
+  <media:group>
+   <media:title>Your 'Old' Frequency Is The ONLY Reason Your New Reality Hasn't Arrived Yet</media:title>
+   <media:content url="https://www.youtube.com/v/h0ionTKxFo4?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/h0ionTKxFo4/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="288" average="5.00" min="1" max="5"/>
+    <media:statistics views="4932"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:l4JlI1ovGCQ</id>
+  <yt:videoId>l4JlI1ovGCQ</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Abundance Is ALREADY Being Sent to You — Here's Why You're Not Receiving It</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=l4JlI1ovGCQ"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-04-17T21:26:53+00:00</published>
+  <updated>2026-10-20T04:47:24+00:00</updated>
+  <media:group>
+   <media:title>Abundance Is ALREADY Being Sent to You — Here's Why You're Not Receiving It</media:title>
+   <media:content url="https://www.youtube.com/v/l4JlI1ovGCQ?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/l4JlI1ovGCQ/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="260" average="5.00" min="1" max="5"/>
+    <media:statistics views="3962"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:e2vLzll39lE</id>
+  <yt:videoId>e2vLzll39lE</yt:videoId>
+  <yt:channelId>UC_TCwFo6IPqCmiuLJ_N2W9g</yt:channelId>
+  <title>Your Reality Is Lying to You. Stuck Is Just an ILLUSION Your Subconscious Created.</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=e2vLzll39lE"/>
+  <author>
+   <name>Izzy Andrews </name>
+   <uri>https://www.youtube.com/channel/UC_TCwFo6IPqCmiuLJ_N2W9g</uri>
+  </author>
+  <published>2026-04-09T20:09:00+00:00</published>
+  <updated>2026-10-03T18:02:30+00:00</updated>
+  <media:group>
+   <media:title>Your Reality Is Lying to You. Stuck Is Just an ILLUSION Your Subconscious Created.</media:title>
+   <media:content url="https://www.youtube.com/v/e2vLzll39lE?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/e2vLzll39lE/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="427" average="5.00" min="1" max="5"/>
+    <media:statistics views="6550"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

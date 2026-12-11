@@ -52,4 +52,20 @@ describe("sendToFontes", () => {
     const denied = vi.fn().mockResolvedValueOnce(new Response("no", { status: 403 }));
     expect(await sendToFontes({ url: "https://a/p.jpg" }, { fetchImpl: denied })).toEqual({ ok: false, error: "fetch" });
   });
+
+  it("posts a frame the page drew, byte for byte, without fetching anything", async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(appSays(201, [{ id: "a", duplicate: false }]));
+    const prepare = vi.fn();
+    const png = btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 1, 2));
+    const out = await sendToFontes({ dataUrl: `data:image/png;base64,${png}`, origin: "tiktok", page: "https://www.tiktok.com/@a/video/1" }, { fetchImpl, prepare });
+    expect(out).toEqual({ ok: true, duplicate: false });
+    expect(prepare).not.toHaveBeenCalled();
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe(`${FONTES_BASE}/api/flow/sources`);
+    expect(init.headers["x-ugc-fontes"]).toBe("1");
+    const file = init.body.get("files");
+    expect([file.type, file.size, file.name.endsWith(".png"), init.body.get("origin"), init.body.get("url")])
+      .toEqual(["image/png", 6, true, "tiktok", "https://www.tiktok.com/@a/video/1"]);
+    expect(await sendToFontes({ dataUrl: "data:text/html;base64,PGI+" }, { fetchImpl })).toEqual({ ok: false, error: "url" });
+  });
 });

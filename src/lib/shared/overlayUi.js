@@ -51,6 +51,8 @@ export const OVERLAY_ICONS = {
   viddown: '<path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9"/><path d="m8.5 7.5 6 4-6 4Z"/><path d="m14 19 3 3v-5.5"/><path d="m17 22 3-3"/>',
   // lucide "image-plus": a photo going somewhere else.
   imgplus: '<path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><circle cx="9" cy="9" r="2"/>',
+  // "Baixar este frame" on the player rails: lucide "camera".
+  camera: '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>',
 };
 
 // 15px is the tile-action button's glyph; the floating rails pass their own size.

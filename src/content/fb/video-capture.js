@@ -33,6 +33,7 @@ function mergeFbVideo(prev, next) {
     permalink: next.permalink || prev?.permalink || null,
     audio: next.audio || prev?.audio || null,
     progressive: next.progressive || prev?.progressive || null,
+    hd: next.hd || prev?.hd || null,
     cover: next.cover || prev?.cover || null,
     thumbs: [...new Set([...(prev?.thumbs || []), ...(next.thumbs || [])])].slice(-12),
     captions: [...new Map([...(prev?.captions || []), ...(next.captions || [])].map(c => [c.lang, c])).values()].slice(-30),
@@ -55,17 +56,25 @@ function collectFbVideos(root) {
       const thumbs = [...chosen, fbMediaUrl(o.first_frame_thumbnail)].filter(Boolean);
       let audio = null;
       let progressive = null;
+      // The largest video rendition, { url, w, h }: "Baixar este frame" opens it when the
+      // player is on less (1080p AV1 against a 720p player, measured 2026-12-11).
+      let hd = null;
       for (const row of result?.progressive_urls || []) {
         const url = fbMediaUrl(row.progressive_url);
         if (url && (!progressive || /hd/i.test(row.metadata?.quality || ""))) progressive = url;
       }
-      for (const row of result?.dash_manifests || []) {
-        if (typeof row.manifest_xml !== "string") continue;
+      // Logged out, the manifest rides in the legacy fields instead (measured 2026-12-11).
+      const manifests = [...(result?.dash_manifests || []).map(row => row.manifest_xml), legacy?.dash_manifest_xml_string];
+      for (const manifest of manifests) {
+        if (typeof manifest !== "string") continue;
         try {
-          const xml = new DOMParser().parseFromString(row.manifest_xml, "application/xml");
+          const xml = new DOMParser().parseFromString(manifest, "application/xml");
           for (const rep of xml.querySelectorAll("Representation")) {
             const mime = rep.getAttribute("mimeType") || rep.parentElement?.getAttribute("mimeType");
             if (mime?.startsWith("audio/")) audio ||= fbMediaUrl(rep.querySelector("BaseURL")?.textContent?.trim());
+            const w = Number(rep.getAttribute("width")), h = Number(rep.getAttribute("height"));
+            const url = mime?.startsWith("video/") && w && h && fbMediaUrl(rep.querySelector("BaseURL")?.textContent?.trim());
+            if (url && (!hd || w * h > hd.w * hd.h)) hd = { url, w, h };
           }
         } catch { /* Keep progressive/fallback when a manifest is malformed. */ }
       }
@@ -86,9 +95,9 @@ function collectFbVideos(root) {
       } catch {}
       const durationS = Number.isFinite(o.playable_duration_in_ms) && o.playable_duration_in_ms > 0
         ? o.playable_duration_in_ms / 1000 : null;
-      if (audio || progressive || thumbs.length || durationS || captions.length) {
+      if (audio || progressive || hd || thumbs.length || durationS || captions.length) {
         // cover: its own field, so a later fragment carrying only frame 0 cannot replace it.
-        const row = { id: o.id, durationS, permalink, audio, progressive, thumbs, cover: chosen[0] || null, captions };
+        const row = { id: o.id, durationS, permalink, audio, progressive, hd, thumbs, cover: chosen[0] || null, captions };
         records.set(o.id, mergeFbVideo(records.get(o.id), row));
       }
     }
@@ -240,7 +249,7 @@ function parseFbReels(input, activeId = null) {
   const records = new Map(), videos = new Map(), edgeIds = new Map();
   const empty = id => ({ id, views: null, likes: null, comments: null, shares: null,
     taken_at: null, created_at: null, duration: null, caption: null, aiLabel: null, audioTitle: null, audioOriginal: null, authorName: null,
-    authorId: null, authorUrl: null, thumb: null, progressive: null, audio: null, captions: [],
+    authorId: null, authorUrl: null, thumb: null, progressive: null, hd: null, audio: null, captions: [],
     sourceUrl: `https://www.facebook.com/reel/${id}`, media_type: 'video' });
   function put(id, row) {
     if (!/^\d{6,}$/.test(id || '')) return;
@@ -276,7 +285,7 @@ function parseFbReels(input, activeId = null) {
         id: o.id, views: parseCount(o.play_count_reduced ?? o.play_count),
         created_at: Number.isFinite(o.created_time) ? o.created_time : null,
         duration: delivery?.durationS || null, thumb: delivery?.thumbs?.[0] || null, cover: delivery?.cover || null,
-        progressive: delivery?.progressive || null, audio: delivery?.audio || null, captions: delivery?.captions || [],
+        progressive: delivery?.progressive || null, hd: delivery?.hd || null, audio: delivery?.audio || null, captions: delivery?.captions || [],
         audioTitle: typeof o.track_title === 'string' ? o.track_title : null,
         audioOriginal: typeof o.is_original_audio_on_facebook === 'boolean' ? o.is_original_audio_on_facebook : null,
         authorName: o.owner?.name || null, authorId: o.owner?.id || null,

@@ -51,6 +51,8 @@ const TARGETS = {
     "src/lib/shared/gridSort.js",
     "src/lib/shared/pageSorter.js",
     "src/lib/shared/overlayUi.js",
+    // "Baixar este frame" on the player rail (1.56).
+    "src/lib/shared/frameGrab.js",
     // The player card drags; each platform keeps its own spot.
     "src/lib/shared/cardDrag.js",
     "src/lib/shared/railTheme.js",
@@ -93,6 +95,7 @@ const TARGETS = {
     "src/lib/shared/fmt.js",
     "src/lib/shared/igFormat.js",
     "src/lib/shared/overlayUi.js",
+    "src/lib/shared/frameGrab.js",
     // The rails' look (cartão / faixa) — shared with TikTok.
     "src/lib/shared/railTheme.js",
     // @private
@@ -134,6 +137,7 @@ const TARGETS = {
     "src/lib/shared/counts.js",
     "src/lib/shared/savedEntry.js",
     "src/lib/shared/overlayUi.js",
+    "src/lib/shared/frameGrab.js",
     "src/lib/shared/railTheme.js",
     // @private
     "src/lib/shared/fontesSend.js",
@@ -153,6 +157,19 @@ const TARGETS = {
     // The Hub button after the profile's "…" (socialMate 1.32).
     "src/lib/shared/spyProfileUrl.js",
     "src/lib/shared/igHubButton.js",
+  ],
+  // YouTube (1.56): the numbers strip, the rails and the frame; the channel Raio-x
+  // reuses Instagram's panel CSS and chart helpers (private build, like Instagram's).
+  "src/content/yt/yt-relay.js": [
+    "src/lib/shared/overlayUi.js",
+    "src/lib/shared/railTheme.js",
+    "src/lib/shared/ytFormat.js",
+    "src/lib/shared/savedEntry.js",
+    "src/lib/shared/frameGrab.js",
+    // @private
+    "src/lib/shared/fontesSend.js",
+    "src/lib/shared/igXray.js",
+    // @end-private
   ],
 };
 

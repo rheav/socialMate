@@ -100,6 +100,15 @@ describe("Instagram Spy video duration", () => {
       .toMatchObject({ duration: 123.297958 });
   });
 
+  it("keeps the DASH manifest's largest video file for the frame grab", () => {
+    const mpd = '<MPD><Period><AdaptationSet contentType="video">' +
+      '<Representation id="a" width="720" height="1280" bandwidth="9"><BaseURL>https://v.cdninstagram.com/720.mp4?a=1&amp;b=2</BaseURL></Representation>' +
+      '<Representation id="b" width="1080" height="1920" bandwidth="5"><BaseURL>https://v.cdninstagram.com/1080.mp4?a=1&amp;b=2</BaseURL></Representation>' +
+      '</AdaptationSet><AdaptationSet contentType="audio"><Representation id="c" bandwidth="1"><BaseURL>https://v.cdninstagram.com/a.mp4</BaseURL></Representation></AdaptationSet></Period></MPD>';
+    expect(boot().parse({ video_dash_manifest: mpd })[0].video_hd).toEqual({ url: "https://v.cdninstagram.com/1080.mp4?a=1&b=2", w: 1080, h: 1920 });
+    expect(boot().parse({})[0].video_hd).toBeNull();
+  });
+
   it("relays duration-only enrichment and retains it in replay after a sparse grid reading", () => {
     const t = boot();
     expect(t.parse({})[0].duration).toBeNull();

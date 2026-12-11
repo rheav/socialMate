@@ -1,0 +1,33 @@
+{
+ "onResponseReceivedEndpoints": [
+  {
+   "appendContinuationItemsAction": {
+    "continuationItems": [
+     {
+      "aboutChannelRenderer": {
+       "metadata": {
+        "aboutChannelViewModel": {
+         "country": "United States",
+         "subscriberCountText": "23.4K subscribers",
+         "viewCountText": "925,883 views",
+         "joinedDateText": {
+          "content": "Joined Dec 31, 2024",
+          "styleRuns": [
+           {
+            "startIndex": 0,
+            "length": 19
+           }
+          ]
+         },
+         "canonicalChannelUrl": "http://www.youtube.com/@CR3ALITY",
+         "channelId": "UC_TCwFo6IPqCmiuLJ_N2W9g",
+         "videoCountText": "184 videos"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

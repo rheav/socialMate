@@ -17,10 +17,10 @@ const manifest = {
   description:
     "Pesquisa e aquecimento semiautomáticos de Facebook / Instagram / TikTok a partir de um painel lateral — ritmo humano, iniciado por você, com log ao vivo.",
   // @end-private
-  version: "1.55.0",
+  version: "1.56.0",
   // @private
   version_name:
-    "1.55.0 — VPH e × típico em qualquer reel",
+    "1.56.0 — YouTube e Baixar este frame",
   // @end-private
   icons: ICONS,
   action: {
@@ -57,6 +57,12 @@ const manifest = {
     "*://*.pinterest.com/*",
     // Pin images are downloaded by fetching them in the SW (FBW_DL_MEDIA kind:"image").
     "*://*.pinimg.com/*",
+    // YouTube (1.56): the page, its API and RSS (numbers without a tab), the video
+    // streams (Baixar vídeo) and the thumbnails / avatars.
+    "*://*.youtube.com/*",
+    "*://*.googlevideo.com/*",
+    "*://i.ytimg.com/*",
+    "*://yt3.ggpht.com/*",
     // @private
     // The socialMate hub (~/Code/apps/socialmate-hub): where the Arquivo is
     // pushed so it outlives the local caps. Any OTHER host the user points the
@@ -165,6 +171,20 @@ const manifest = {
     {
       matches: ["*://*.pinterest.com/*"],
       js: ["src/content/pin/pin-api.js"],
+      run_at: "document_idle",
+    },
+    // YouTube: the strip, the rails, the frame and the channel Raio-x (isolated),
+    // plus a small MAIN-world half for the player's own methods (quality for the
+    // frame) and the channel id, which only exist in the page's world.
+    {
+      matches: ["*://www.youtube.com/*"],
+      js: ["src/content/yt/yt-main.js"],
+      run_at: "document_idle",
+      world: "MAIN",
+    },
+    {
+      matches: ["*://www.youtube.com/*"],
+      js: ["src/content/yt/yt-relay.js"],
       run_at: "document_idle",
     },
   ],

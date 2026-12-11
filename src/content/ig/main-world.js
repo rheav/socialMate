@@ -65,6 +65,22 @@
     return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
   }
 
+  // The largest video Representation of the DASH manifest ({ url, w, h }): the
+  // 1080p file "Baixar este frame" opens when the player is on a lower rendition.
+  // video_versions tops out at 720p (measured 2026-12-11). Regex, not DOMParser:
+  // this runs for every media of every payload.
+  function dashHd(m) {
+    if (typeof m.video_dash_manifest !== "string") return null;
+    let best = null;
+    for (const [, attrs, body] of m.video_dash_manifest.matchAll(/<Representation\b([^>]*)>([\s\S]*?)<\/Representation>/g)) {
+      const w = Number((attrs.match(/\bwidth="(\d+)"/) || [])[1]);
+      const h = Number((attrs.match(/\bheight="(\d+)"/) || [])[1]);
+      const url = (body.match(/<BaseURL>([^<]+)<\/BaseURL>/) || [])[1];
+      if (w && h && url && /^https:/.test(url) && (!best || w * h > best.w * best.h)) best = { url: url.trim().replace(/&amp;/g, "&"), w, h };
+    }
+    return best;
+  }
+
   function lite(m) {
     const u = m.user || m.owner || {};
     const img = m.image_versions2 && m.image_versions2.candidates && m.image_versions2.candidates[0];
@@ -102,6 +118,8 @@
         ? m.video_versions.filter((v) => v && v.url).slice(0, 8)
           .map((v) => ({ w: v.width != null ? v.width : null, h: v.height != null ? v.height : null, url: v.url }))
         : null,
+      // The bridge keeps it beside the record, out of the panel's list (frameGrab).
+      video_hd: dashHd(m),
       duration: videoDuration(m),
       media_type: mediaTypeName(m),
       image: bestImage(m),

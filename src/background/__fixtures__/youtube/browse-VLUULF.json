@@ -1,0 +1,284 @@
+{
+ "header": {
+  "playlistHeaderRenderer": {
+   "numVideosText": {
+    "runs": [
+     {
+      "text": "45"
+     },
+     {
+      "text": " videos"
+     }
+    ]
+   }
+  }
+ },
+ "contents": {
+  "items": [
+   {
+    "lockupViewModel": {
+     "contentId": "RBo4v3nDLDI",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "11:42"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "8u-_LKQ3yqE",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "26:26"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "AVE2Q-IulqU",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "28:37"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "ueYorytzlTk",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "30:00"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "Nfw-RslgmjI",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "24:33"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "76oE0J7g2fw",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "25:53"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "YpWwm8-tf_Q",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "19:54"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "R3kRz31liiI",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "13:44"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "Bu4np3eMrzg",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "20:53"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "KgiWCzfeUvQ",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "31:23"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "kQarIr_-O7I",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "35:44"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   {
+    "lockupViewModel": {
+     "contentId": "FrwuAPvR0ps",
+     "contentImage": {
+      "thumbnailViewModel": {
+       "overlays": [
+        {
+         "thumbnailBottomOverlayViewModel": {
+          "badges": [
+           {
+            "thumbnailBadgeViewModel": {
+             "text": "56:33"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  ]
+ }
+}
