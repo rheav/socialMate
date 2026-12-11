@@ -100,11 +100,12 @@ describe("xrayVerdict", () => {
 });
 
 describe("xrayPanelHTML", () => {
-  it("tracked: 21 days of bars or dashes, followers line, pt-BR numbers, the hub link", () => {
+  it("tracked: 21 days of points or gaps, followers line, pt-BR numbers, the hub link", () => {
     const html = xrayPanelHTML({ mode: "tracked", key: "nasa", data: tracked(), hubUrl: "https://hub.test/" });
     const box = document.createElement("div");
     box.innerHTML = html;
-    expect(box.querySelectorAll(".fx-bar").length + box.querySelectorAll(".fx-miss").length).toBe(21);
+    expect(box.querySelectorAll(".fx-pt").length + box.querySelectorAll(".fx-miss").length).toBe(21);
+    expect(box.querySelector(".fx-aln")).not.toBeNull(); // the curve skips the missing day
     expect(box.querySelectorAll(".fx-miss")).toHaveLength(1);
     expect(box.querySelector(".fx-ln")).not.toBeNull();
     expect(html).toContain("30.976");
@@ -119,12 +120,12 @@ describe("xrayPanelHTML", () => {
     expect(box.querySelector('a[href*="/reel/"], a[href*="/p/"]')).toBeNull();
     expect(box.querySelector('.fx-hit[data-fx-act="open"]').dataset.fxCode).toBe("ABC");
   });
-  it("tracked with one reading day: no bars, a note instead, no crash", () => {
+  it("tracked with one reading day: no chart, a note instead, no crash", () => {
     const html = xrayPanelHTML({ mode: "tracked", key: "nasa", data: tracked({ gained: null, followers: { now: 10, weekAgo: null, series: [] } }), hubUrl: "" });
-    expect(html).not.toContain("fx-bar");
+    expect(html).not.toContain("fx-pt");
     expect(html).toContain("depois da segunda leitura");
   });
-  it("page: the week's numbers, one bar per reel of the week, the follow button on top", () => {
+  it("page: the week's numbers, one point per reel of the week, the follow button on top", () => {
     const posts = [post(1, 3000, { likes: 300 }), post(2, 1000), post(3, 1000), post(4, 1000), post(5, 1000), post(9, 1000), post(20, 7, { pinned: true })];
     const data = xrayFromPage(posts, NOW, 10000);
     expect(data.week).toMatchObject({ posts: 5, views: 7000, median: 1000, followers: 10000, reach: 0.1, complete: true });
@@ -132,8 +133,9 @@ describe("xrayPanelHTML", () => {
     const html = xrayPanelHTML({ mode: "page", key: "nasa", data, hubUrl: "" });
     const box = document.createElement("div");
     box.innerHTML = html;
-    expect(box.querySelectorAll(".fx-bar")).toHaveLength(5);
-    expect(box.querySelectorAll(".fx-hotbar")).toHaveLength(1); // 3000 = 3× the typical 1000
+    expect(box.querySelectorAll(".fx-pt")).toHaveLength(5);
+    expect(box.querySelectorAll(".fx-pthot")).toHaveLength(1); // 3000 = 3× the typical 1000
+    expect(box.querySelector(".fx-labhot").textContent).toBe("3 mil · 3,0×");
     expect(box.querySelector(".fx-typ")).not.toBeNull();
     expect(box.querySelector(".fx-top [data-fx-act=follow]")).not.toBeNull();
     expect(html).toContain("Views · 7 dias");
@@ -160,7 +162,7 @@ describe("xrayPanelHTML", () => {
     const html = xrayPanelHTML({ mode: "page", key: "nasa", data, hubUrl: "" });
     const box = document.createElement("div");
     box.innerHTML = html;
-    expect(box.querySelectorAll(".fx-bar")).toHaveLength(6);
+    expect(box.querySelectorAll(".fx-pt")).toHaveLength(6);
     expect(box.querySelectorAll(".fx-hit")).toHaveLength(3);
     expect(html).toContain("o último saiu em");
     expect(html).toContain("há 29 dias");
@@ -191,7 +193,7 @@ describe("syncXrayPanel", () => {
     panel.querySelector('[data-fx-act="follow"]').click();
     expect(got).toEqual(["follow"]);
     syncXrayPanel(document, { ...view, data: xrayFromPage([post(1, 100, { code: "XYZ" })], NOW) }, { onAction: (a, el) => got.push(`${a}:${el.dataset.fxCode}`) });
-    panel.querySelector('.fx-bar').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    panel.querySelector('.fx-ch .fx-pt').dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(got.at(-1)).toBe("open:XYZ");
   });
   it("rewrites only on a change, follows the collapsed state and leaves with no view", () => {

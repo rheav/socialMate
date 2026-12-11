@@ -16,6 +16,12 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.56.2] — 2026-12-11
+
+### Changed
+- **Raio-x do perfil (Instagram): gráfico de área também aqui.** "Reels dos últimos 7 dias" e "Views ganhas por dia" (perfil acompanhado) trocam as barras pela mesma curva com degradê e brilho do YouTube; reel a 2× o típico ou mais ganha ponto e brilho âmbar com o × ao lado das views; dia sem leitura vira um círculo tracejado e a curva passa por cima dele. O gráfico agora mora em `shared/igXray.js` (`xrayAreaSvg`) e o YouTube usa o mesmo.
+- **Quadros de vidro nos dois Raio-x.** Os cards e os gráficos ficaram translúcidos (fundo a 30%, desfoque de 18 px com saturação, borda e brilho de cima mais claros): a cor da capa que vaza por trás do painel aparece através deles.
+
 ## [1.56.1] — 2026-12-11
 
 ### Changed

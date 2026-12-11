@@ -1202,34 +1202,102 @@ function xrayNiceTop(max) {
   return nice * 3;
 }
 
-function xrayGainedSvg(gained) {
-  const W = 600, H = 168, L = 44, B = 36, T = 8, days = gained.days, bw = (W - L) / days.length;
-  const max = xrayNiceTop(Math.max(1, ...days.map((d) => d.views ?? 0)));
-  const y = (v) => T + (H - T - B) * (1 - v / max);
+// Monotone cubic through the points (d3's curveMonotoneX): the curve never overshoots a point.
+function xrayMonotone(pts) {
+  const n = pts.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+  for (let i = 0; i < n; i++) {
+    if (n === 1) m.push(0);
+    else if (i === 0) m.push(d[0]);
+    else if (i === n - 1) m.push(d[n - 2]);
+    else if (d[i - 1] * d[i] <= 0) m.push(0);
+    else {
+      const h0 = pts[i][0] - pts[i - 1][0], h1 = pts[i + 1][0] - pts[i][0], p = (d[i - 1] * h1 + d[i] * h0) / (h0 + h1);
+      m.push(2 * Math.sign(d[i]) * Math.min(Math.abs(d[i - 1]), Math.abs(d[i]), 0.5 * Math.abs(p)));
+    }
+  }
+  let s = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (pts[i + 1][0] - pts[i][0]) / 3;
+    s += `C${pts[i][0] + h},${pts[i][1] + m[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - m[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+  }
+  return s;
+}
+
+/**
+ * The area chart of both Raio-x (mockup fb-warmer 2026-12-11-youtube-area, option C):
+ * vidIQ's newer chart (3-stop gradient, glow under the line) and an amber glow rising
+ * under each point at 2× the typical or more. points, oldest first:
+ * { v (null = no reading: the line skips it), code (click opens it), tip, date (axis label or "") }.
+ * With a typical (or `ref`, the scale's reference) the scale stops at 4× it and a taller point is cut ("↑"). `values`
+ * labels every point (hot and cut ones always). `key` keeps the gradient ids apart and
+ * stable: the panel is rewritten only when its HTML changes.
+ */
+function xrayAreaSvg({ W, H = 170, L = 44, B = 22, T = 18, key, label, points, typical = null, ref = typical, values = true, fmt = fmtXrayCount, extra = "" }) {
+  const n = points.length, pad = 16, id = `fx-ag-${key}`;
+  const top = Math.max(1, ...points.map((p) => p.v ?? 0));
+  const max = xrayNiceTop(ref > 0 ? Math.max(1, Math.min(top, ref * 4)) : top);
+  const y = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
   const base = y(0);
-  let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Views ganhas por dia, ${days.length} dias">`;
+  const step = n > 1 ? (W - L - 2 * pad) / (n - 1) : 0;
+  const xs = points.map((_, i) => (n > 1 ? L + pad + step * i : (L + W) / 2));
+  const pts = points.map((p, i) => (p.v == null ? null : [xs[i], y(p.v)])).filter(Boolean);
+  let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${xrayEsc(label)}">`;
   for (let i = 0; i <= 3; i++) {
     const t = (max / 3) * i;
-    s += `<line class="fx-gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 7}" y="${y(t) + 3.5}" text-anchor="end">${t ? fmtXrayCount(t) : "0"}</text>`;
+    s += `<line class="fx-gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 7}" y="${y(t) + 3.5}" text-anchor="end">${t ? fmt(t) : "0"}</text>`;
   }
-  days.forEach((d, i) => {
-    const x = L + i * bw + 1, w = bw - 2;
-    if (d.views == null) {
-      s += `<rect class="fx-miss" x="${x + 1}" y="${base - 16}" width="${w - 2}" height="16" rx="3"><title>${xrayDm(d.day)} · sem leitura (o dia seguinte soma os dois)</title></rect>`;
-    } else {
-      const top = Math.min(y(d.views), base - 1);
-      const r = Math.min(4, (base - top) / 2);
-      s += `<path class="fx-bar${i < days.length - 7 ? " fx-dim" : ""}" d="M${x} ${base}V${top + r}q0-${r} ${r}-${r}h${w - 2 * r}q${r} 0 ${r} ${r}V${base}z"><title>${xrayDm(d.day)} · +${fmtXrayCount(d.views)} views</title></path>`;
+  if (pts.length) {
+    const line = xrayMonotone(pts), area = `${line}L${pts.at(-1)[0]},${base}L${pts[0][0]},${base}Z`;
+    s += `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa8d8" stop-opacity=".42"/><stop offset=".6" stop-color="#4fa8d8" stop-opacity=".1"/><stop offset="1" stop-color="#4fa8d8" stop-opacity="0"/></linearGradient>`
+      + `<radialGradient id="${id}h" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#e0a548" stop-opacity=".55"/><stop offset=".55" stop-color="#cf8f2e" stop-opacity=".12"/><stop offset="1" stop-color="#cf8f2e" stop-opacity="0"/></radialGradient>`
+      + `<clipPath id="${id}c"><path d="${area}"/></clipPath>`
+      + `<filter id="${id}f" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#4fa8d8" flood-opacity=".55"/></filter></defs>`
+      + `<path d="${area}" fill="url(#${id})"/><g clip-path="url(#${id}c)">`;
+    points.forEach((p, i) => {
+      if (p.v != null && typical > 0 && p.v / typical >= 2) s += `<ellipse cx="${xs[i]}" cy="${y(p.v)}" rx="48" ry="${base - y(p.v) + 10}" fill="url(#${id}h)"/>`;
+    });
+    s += `</g><path class="fx-aln" d="${line}" filter="url(#${id}f)"/>`;
+  }
+  if (typical > 0) s += `<line class="fx-typ" x1="${L}" x2="${W}" y1="${y(typical)}" y2="${y(typical)}"/>`;
+  points.forEach((p, i) => {
+    const cx = xs[i];
+    if (p.date) s += `<text x="${cx}" y="${base + 14}" text-anchor="middle">${p.date}</text>`;
+    if (p.v == null) {
+      s += `<circle class="fx-miss" cx="${cx}" cy="${base - 4}" r="3.5"><title>${xrayEsc(p.tip)}</title></circle>`;
+      return;
     }
-    if (i % 5 === 0 || i === days.length - 1) s += `<text x="${x + w / 2}" y="${base + 13}" text-anchor="middle">${xrayDm(d.day)}</text>`;
+    const cy = y(p.v), mult = typical > 0 ? p.v / typical : null, hot = mult >= 2, cut = p.v > max;
+    s += `<g class="fx-go"${xrayOpen(p.code)}><circle class="fx-hitz" cx="${cx}" cy="${cy}" r="13"/>`
+      + (hot ? `<circle class="fx-hglow" cx="${cx}" cy="${cy}" r="9"/><circle class="fx-pt fx-pthot" cx="${cx}" cy="${cy}" r="4.5"/>` : `<circle class="fx-pt" cx="${cx}" cy="${cy}" r="3"/>`)
+      + `<title>${xrayEsc(p.tip)}</title></g>`;
+    if (values || hot || cut) {
+      // The first and last labels lean inward so they stay inside the card.
+      const anc = n > 1 && i === n - 1 ? "end" : n > 1 && i === 0 ? "start" : "middle";
+      const lx = cx + (anc === "end" ? 6 : anc === "start" ? -6 : 0);
+      s += `<text x="${lx}" y="${cy - (hot ? 11 : 9)}" text-anchor="${anc}" class="fx-lab fx-halo${hot ? " fx-labhot" : ""}">${cut ? "↑ " : ""}${fmt(p.v)}${hot ? ` · ${fmtMultiple(mult)}` : ""}</text>`;
+    }
   });
-  const n = days.length;
+  return s + extra + "</svg>";
+}
+
+function xrayGainedSvg(gained) {
+  const W = 600, H = 168, L = 44, B = 36, T = 14, days = gained.days, n = days.length;
+  // The brackets sit under the same x as the points (xrayAreaSvg's 16 px padding).
+  const step = n > 1 ? (W - L - 32) / (n - 1) : 0, px = (i) => L + 16 + step * i;
   const brk = (i0, i1, label) => {
-    const a = L + i0 * bw + 2, b = L + i1 * bw - 2, yy = H - 14;
+    const a = px(i0) - step / 2 + 2, b = px(i1 - 1) + step / 2 - 2, yy = H - 14;
     return `<path class="fx-brk" d="M${a} ${yy - 4}v4H${b}v-4"/><text x="${(a + b) / 2}" y="${yy + 12}" text-anchor="middle" class="fx-lab">${label}</text>`;
   };
-  s += brk(n - 14, n - 7, `semana anterior · ${fmtXrayCount(gained.prevWeek)}`) + brk(n - 7, n, `esta semana · ${fmtXrayCount(gained.week)}`);
-  return s + "</svg>";
+  return xrayAreaSvg({
+    W, H, L, B, T, key: "g", label: `Views ganhas por dia, ${n} dias`, values: false,
+    points: days.map((d, i) => ({
+      v: d.views ?? null,
+      tip: d.views == null ? `${xrayDm(d.day)} · sem leitura (o dia seguinte soma os dois)` : `${xrayDm(d.day)} · +${fmtXrayCount(d.views)} views`,
+      date: i % 5 === 0 || i === n - 1 ? xrayDm(d.day) : "",
+    })),
+    extra: brk(n - 14, n - 7, `semana anterior · ${fmtXrayCount(gained.prevWeek)}`) + brk(n - 7, n, `esta semana · ${fmtXrayCount(gained.week)}`),
+  });
 }
 
 function xrayFollowersSvg(series) {
@@ -1255,41 +1323,20 @@ function xrayFollowersSvg(series) {
 // would hang its badges on the panel. The bridge opens it (action "open").
 const xrayOpen = (code) => (code && /^[\w-]+$/.test(code) ? ` data-fx-act="open" data-fx-code="${code}"` : "");
 
-// One bar per reel of the week, oldest first, with the account's typical reel as a line.
+// One point per reel of the week, oldest first, with the account's typical reel as a line.
+// A 100× hit would flatten every other point: the scale stops at 4× the typical reel.
 function xrayWeekSvg(reels, typical) {
-  const W = 960, H = 170, L = 44, B = 22, T = 18, n = reels.length;
-  const slot = (W - L) / Math.max(n, 12), x0 = L + (W - L - slot * n) / 2, bw = Math.min(slot - 6, 46);
-  // A 100× hit would flatten every other bar: the scale stops at 4× the typical reel
-  // and a taller bar is cut, with its number on top.
   const ref = typical || xrayMedian(reels.map((r) => r.views)) || 1;
-  const max = xrayNiceTop(Math.max(1, Math.min(Math.max(...reels.map((r) => r.views)), ref * 4)));
-  const y = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
-  const base = y(0);
-  let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Views dos reels dos últimos 7 dias">`;
   let lastDay = "";
-  for (let i = 0; i <= 3; i++) {
-    const t = (max / 3) * i;
-    s += `<line class="fx-gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 7}" y="${y(t) + 3.5}" text-anchor="end">${t ? fmtXrayCount(t) : "0"}</text>`;
-  }
-  reels.forEach((r, i) => {
-    const cx = x0 + slot * i + slot / 2, x = cx - bw / 2;
-    const top = Math.min(y(r.views), base - 1), rad = Math.min(4, (base - top) / 2);
+  const points = reels.map((r) => {
     const at = new Date((r.createdAt - GMT3_S) * 1000).toISOString();
-    const when = `${xrayDm(at.slice(0, 10))} ${Number(at.slice(11, 13))}h`;
-    const tip = [`${when} · ${fmtXrayCount(r.views)} views`, r.multiple != null ? `${fmtMultiple(r.multiple)} o típico` : null,
-      r.engagement > 0 ? `1 em cada ${Math.round(100 / r.engagement)} reage` : null].filter(Boolean).join(" · ");
-    const cut = r.views > max;
-    s += `<g class="fx-go"${xrayOpen(r.code)}><path class="fx-bar${r.multiple >= 2 ? " fx-hotbar" : ""}" d="M${x} ${base}V${top + rad}q0-${rad} ${rad}-${rad}h${bw - 2 * rad}q${rad} 0 ${rad} ${rad}V${base}z"><title>${tip}</title></path></g>`;
-    if (cut) s += `<path class="fx-cut" d="M${x - 1} ${top + 14}l${bw + 2} -5M${x - 1} ${top + 19}l${bw + 2} -5"/>`;
-    if (n <= 14 || cut) s += `<text x="${cx}" y="${top - 5}" text-anchor="middle" class="fx-lab">${fmtXrayCount(r.views)}</text>`;
-    const day = at.slice(0, 10);
-    if (day !== lastDay) s += `<text x="${cx}" y="${base + 14}" text-anchor="middle">${xrayDm(day)}</text>`;
+    const day = at.slice(0, 10), date = day !== lastDay ? xrayDm(day) : "";
     lastDay = day;
+    const tip = [`${xrayDm(day)} ${Number(at.slice(11, 13))}h · ${fmtXrayCount(r.views)} views`, r.multiple != null ? `${fmtMultiple(r.multiple)} o típico` : null,
+      r.engagement > 0 ? `1 em cada ${Math.round(100 / r.engagement)} reage` : null].filter(Boolean).join(" · ");
+    return { v: r.views, code: r.code, tip, date };
   });
-  if (typical) {
-    s += `<line class="fx-typ" x1="${L}" x2="${W}" y1="${y(typical)}" y2="${y(typical)}"/>`;
-  }
-  return s + "</svg>";
+  return xrayAreaSvg({ W: 960, key: "w", label: "Views dos reels dos últimos 7 dias", points, typical, ref, values: reels.length <= 14 });
 }
 
 const XRAY_FOLLOW = {
@@ -1411,9 +1458,9 @@ function xrayPanelHTML(view) {
 
 const XRAY_CSS = `
 #${XRAY_ID}{--fx-sky:#8ecae6;--fx-good:#b2dba4;--fx-amber:#f2cf94;--fx-bad:#f0a8a0;--fx-ink:#232833;--fx-fg:#eceff4;--fx-soft:#c3cbda;--fx-muted:#aeb9cd;--fx-mark:#4fa8d8;
-  --fx-serif:"Charter","Iowan Old Style","Palatino",Georgia,serif;--fx-card:color-mix(in oklab,#222936 80%,transparent);--fx-line:rgb(255 255 255/.09);
-  --fx-sheen:linear-gradient(162deg,rgb(255 255 255/.055),transparent 28%,transparent 74%,rgb(255 255 255/.028));
-  --fx-edge:inset 0 1px 0 rgb(255 255 255/.11),inset 0 -1px 0 rgb(0 0 0/.32),0 16px 34px -22px rgb(0 0 0/.65);
+  --fx-serif:"Charter","Iowan Old Style","Palatino",Georgia,serif;--fx-card:rgb(38 46 62/.3);--fx-line:rgb(255 255 255/.11);
+  --fx-sheen:linear-gradient(162deg,rgb(255 255 255/.085),transparent 32%,transparent 70%,rgb(255 255 255/.035));
+  --fx-edge:inset 0 1px 0 rgb(255 255 255/.17),inset 0 -1px 0 rgb(0 0 0/.32),0 16px 34px -22px rgb(0 0 0/.65);
   --fx-metal:linear-gradient(180deg,rgb(255 255 255/.13),rgb(255 255 255/.05));
   --fx-metal-edge:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px rgb(255 255 255/.06),0 4px 10px -6px rgb(0 0 0/.6);
   position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;margin:4px 0 16px;padding:14px 14px 12px;border-radius:18px;color:var(--fx-fg);text-align:left;
@@ -1442,7 +1489,7 @@ const XRAY_CSS = `
 #${XRAY_ID} .fx-verdict b{font:600 16px/1.3 var(--fx-serif);color:#f0f2f8;margin-right:8px}
 #${XRAY_ID} .fx-verdict span{color:var(--fx-soft)}
 #${XRAY_ID} .fx-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-#${XRAY_ID} .fx-tile{padding:11px 12px 12px;border-radius:14px;border:1px solid var(--fx-line);background:var(--fx-sheen),var(--fx-card);box-shadow:var(--fx-edge);min-width:0}
+#${XRAY_ID} .fx-tile{padding:11px 12px 12px;border-radius:14px;border:1px solid var(--fx-line);background:var(--fx-sheen),var(--fx-card);box-shadow:var(--fx-edge);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);min-width:0}
 #${XRAY_ID} .fx-tile h3{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#a6b3c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #${XRAY_ID} .fx-n{display:flex;align-items:baseline;gap:7px;margin-top:6px;font:700 23px/1.1 var(--fx-serif);color:#f0f2f8;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #${XRAY_ID} .fx-n small{font:500 12px "Geist",ui-sans-serif,system-ui,sans-serif;color:var(--fx-soft)}
@@ -1459,7 +1506,7 @@ const XRAY_CSS = `
 #${XRAY_ID} .fx-more{margin-top:8px;display:grid;gap:8px}
 #${XRAY_ID} .fx-row2{display:grid;grid-template-columns:1.55fr 1fr;gap:8px}
 #${XRAY_ID} .fx-row3{display:grid;grid-template-columns:1.25fr 1fr 1.1fr;gap:8px}
-#${XRAY_ID} .fx-card{padding:12px 13px 11px;border-radius:14px;border:1px solid var(--fx-line);background:var(--fx-sheen),var(--fx-card);box-shadow:var(--fx-edge);min-width:0}
+#${XRAY_ID} .fx-card{padding:12px 13px 11px;border-radius:14px;border:1px solid var(--fx-line);background:var(--fx-sheen),var(--fx-card);box-shadow:var(--fx-edge);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);min-width:0}
 #${XRAY_ID} .fx-card h4{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgb(216 222 233/.62);text-shadow:0 1px 0 rgb(0 0 0/.5)}
 #${XRAY_ID} .fx-card h4 span{font-weight:500;letter-spacing:0;text-transform:none;text-shadow:none;color:var(--fx-muted);font-size:11.5px}
 #${XRAY_ID} .fx-note{margin-top:7px;font-size:11.5px;color:var(--fx-muted)}
@@ -1467,15 +1514,18 @@ const XRAY_CSS = `
 #${XRAY_ID} svg.fx-ch{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
 #${XRAY_ID} .fx-ch text{font:500 10.5px "Geist",ui-sans-serif,system-ui,sans-serif;fill:var(--fx-muted);font-variant-numeric:tabular-nums}
 #${XRAY_ID} .fx-gl{stroke:rgb(255 255 255/.07);stroke-width:1}
-#${XRAY_ID} .fx-bar{fill:var(--fx-mark)}
-#${XRAY_ID} .fx-bar.fx-dim{opacity:.45}
-#${XRAY_ID} .fx-bar.fx-hotbar{fill:#cf8f2e}
-#${XRAY_ID} .fx-cut{stroke:#1e2430;stroke-width:3;fill:none}
 #${XRAY_ID} .fx-typ{stroke:rgb(255 255 255/.5);stroke-width:1;stroke-dasharray:4 4}
 #${XRAY_ID} .fx-top .fx-pri{margin-top:0;height:26px}
-#${XRAY_ID} .fx-bar:hover{fill:#74bfe6;opacity:1}
-#${XRAY_ID} .fx-bar.fx-hotbar:hover{fill:#e0a548}
-#${XRAY_ID} .fx-miss{fill:none;stroke:rgb(255 255 255/.22);stroke-dasharray:2 3}
+#${XRAY_ID} .fx-miss{fill:none;stroke:rgb(255 255 255/.32);stroke-dasharray:2 2}
+#${XRAY_ID} .fx-aln{fill:none;stroke:#8ecae6;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+#${XRAY_ID} .fx-pt{fill:#8ecae6;stroke:#1e2430;stroke-width:1.5}
+#${XRAY_ID} .fx-pt.fx-pthot{fill:#f2cf94;stroke-width:2}
+#${XRAY_ID} .fx-hglow{fill:#e0a548;opacity:.18}
+#${XRAY_ID} .fx-hitz{fill:transparent}
+#${XRAY_ID} .fx-go:hover .fx-pt{fill:#fff}
+#${XRAY_ID} .fx-go:hover .fx-pt.fx-pthot{fill:#fbe7c0}
+#${XRAY_ID} .fx-ch .fx-halo{paint-order:stroke;stroke:rgb(22 27 37/.9);stroke-width:3.5px;stroke-linejoin:round}
+#${XRAY_ID} .fx-ch .fx-labhot{fill:#fbe7c0}
 #${XRAY_ID} .fx-ln{fill:none;stroke:var(--fx-mark);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 #${XRAY_ID} .fx-ar{fill:var(--fx-mark);opacity:.12}
 #${XRAY_ID} .fx-dot{fill:var(--fx-mark);stroke:#1e2430;stroke-width:2}
@@ -2137,68 +2187,16 @@ function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
     const n = week.length === 1 ? `1 ${one}` : `${week.length} ${many}`;
     return `${n} nos últimos 7 dias${x ? `, ${week.length === 1 ? "" : "o melhor a "}${x} o típico` : ""}.`;
   }
-  // Monotone cubic through the points (d3's curveMonotoneX): the curve never overshoots a point.
-  function xrMonotone(pts) {
-    const n = pts.length, d = [], m = [];
-    for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
-    for (let i = 0; i < n; i++) {
-      if (n === 1) m.push(0);
-      else if (i === 0) m.push(d[0]);
-      else if (i === n - 1) m.push(d[n - 2]);
-      else if (d[i - 1] * d[i] <= 0) m.push(0);
-      else {
-        const h0 = pts[i][0] - pts[i - 1][0], h1 = pts[i + 1][0] - pts[i][0], p = (d[i - 1] * h1 + d[i] * h0) / (h0 + h1);
-        m.push(2 * Math.sign(d[i]) * Math.min(Math.abs(d[i - 1]), Math.abs(d[i]), 0.5 * Math.abs(p)));
-      }
-    }
-    let s = `M${pts[0][0]},${pts[0][1]}`;
-    for (let i = 0; i < n - 1; i++) {
-      const h = (pts[i + 1][0] - pts[i][0]) / 3;
-      s += `C${pts[i][0] + h},${pts[i][1] + m[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - m[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`;
-    }
-    return s;
-  }
-  // Area chart (mockup 2026-12-11-youtube-area, option C): vidIQ's newer chart (3-stop
-  // gradient, glow under the line) and an amber glow rising under each video at 2× or more.
-  // `key` keeps the gradient ids apart and stable (the panel is rewritten only on change).
+  // The shared area chart (xrayAreaSvg, inlined from igXray.js) with YouTube's numbers.
   function xrAreaSvg(items, typical, label, key) {
-    const W = 500, H = 170, L = 44, B = 22, T = 18, n = items.length, pad = 16, id = `fx-ag-${key}`;
-    const ref = typical || 1;
-    const max = xrayNiceTop(Math.max(1, Math.min(Math.max(...items.map((r) => r.views || 0)), ref * 4)));
-    const y = (v) => T + (H - T - B) * (1 - Math.min(v, max) / max);
-    const base = y(0);
-    const step = n > 1 ? (W - L - 2 * pad) / (n - 1) : 0;
-    const pts = items.map((r, i) => [n > 1 ? L + pad + step * i : (L + W) / 2, y(r.views || 0)]);
-    const line = xrMonotone(pts), area = `${line}L${pts[n - 1][0]},${base}L${pts[0][0]},${base}Z`;
-    let s = `<svg class="fx-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><defs>`
-      + `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fa8d8" stop-opacity=".42"/><stop offset=".6" stop-color="#4fa8d8" stop-opacity=".1"/><stop offset="1" stop-color="#4fa8d8" stop-opacity="0"/></linearGradient>`
-      + `<radialGradient id="${id}h" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#e0a548" stop-opacity=".55"/><stop offset=".55" stop-color="#cf8f2e" stop-opacity=".12"/><stop offset="1" stop-color="#cf8f2e" stop-opacity="0"/></radialGradient>`
-      + `<clipPath id="${id}c"><path d="${area}"/></clipPath>`
-      + `<filter id="${id}f" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#4fa8d8" flood-opacity=".55"/></filter></defs>`;
-    for (let i = 0; i <= 3; i++) {
-      const t = (max / 3) * i;
-      s += `<line class="fx-gl" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 7}" y="${y(t) + 3.5}" text-anchor="end">${t ? ytShortCount(t) : "0"}</text>`;
-    }
-    s += `<path d="${area}" fill="url(#${id})"/><g clip-path="url(#${id}c)">`;
-    items.forEach((r, i) => {
-      if (typical > 0 && (r.views || 0) / typical >= 2) s += `<ellipse cx="${pts[i][0]}" cy="${pts[i][1]}" rx="48" ry="${base - pts[i][1] + 10}" fill="url(#${id}h)"/>`;
+    return xrayAreaSvg({
+      W: 500, key, label, typical, fmt: ytShortCount,
+      points: items.map((r) => {
+        const v = r.views || 0, when = ytDateTime(r.publishedAt);
+        const tip = [`${when.slice(0, 5)} ${Number(when.slice(11, 13))}h · ${ytShortCount(v)} views`, typical > 0 ? `${ytFmtX(v / typical)} o típico` : null].filter(Boolean).join(" · ");
+        return { v, code: r.id, tip, date: when.slice(0, 5) };
+      }),
     });
-    s += `</g><path class="fx-aln" d="${line}" filter="url(#${id}f)"/>`;
-    if (typical) s += `<line class="fx-typ" x1="${L}" x2="${W}" y1="${y(typical)}" y2="${y(typical)}"/>`;
-    items.forEach((r, i) => {
-      const v = r.views || 0, mult = typical > 0 ? v / typical : null, hot = mult >= 2, [cx, cy] = pts[i];
-      const when = ytDateTime(r.publishedAt);
-      const tip = [`${when.slice(0, 5)} ${Number(when.slice(11, 13))}h · ${ytShortCount(v)} views`, mult != null ? `${ytFmtX(mult)} o típico` : null].filter(Boolean).join(" · ");
-      // The first and last labels lean inward so they stay inside the card.
-      const anc = n > 1 && i === n - 1 ? "end" : n > 1 && i === 0 ? "start" : "middle";
-      const lx = cx + (anc === "end" ? 6 : anc === "start" ? -6 : 0);
-      s += `<g class="fx-go" data-fx-act="open" data-fx-code="${r.id}"><circle class="fx-hitz" cx="${cx}" cy="${cy}" r="13"/>`
-        + (hot ? `<circle class="fx-hglow" cx="${cx}" cy="${cy}" r="9"/><circle class="fx-pt fx-pthot" cx="${cx}" cy="${cy}" r="4.5"/>` : `<circle class="fx-pt" cx="${cx}" cy="${cy}" r="3"/>`)
-        + `<title>${xrayEsc(tip)}</title></g>`;
-      s += `<text x="${lx}" y="${cy - (hot ? 11 : 9)}" text-anchor="${anc}" class="fx-lab fx-halo${hot ? " fx-labhot" : ""}">${v > max ? "↑ " : ""}${ytShortCount(v)}${hot ? ` · ${ytFmtX(mult)}` : ""}</text>`;
-      s += `<text x="${cx}" y="${base + 14}" text-anchor="middle">${when.slice(0, 5)}</text>`;
-    });
-    return s + "</svg>";
   }
   function xrPanelHTML(c) {
     const tl = c.baseline?.long?.median, ts = c.baseline?.short?.median;
@@ -2308,15 +2306,6 @@ function syncXrayPanel(doc, view, { min = false, onAction } = {}) {
       #fbw-xray .fx-row2.yt-row2{grid-template-columns:1fr 1fr}
       #fbw-xray .fx-tiles.yt-tiles4{grid-template-columns:repeat(4,minmax(0,1fr))}
       #fbw-xray{margin:16px 0 8px}
-      #fbw-xray .fx-aln{fill:none;stroke:#8ecae6;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
-      #fbw-xray .fx-pt{fill:#8ecae6;stroke:#1e2430;stroke-width:1.5}
-      #fbw-xray .fx-pt.fx-pthot{fill:#f2cf94;stroke-width:2}
-      #fbw-xray .fx-hglow{fill:#e0a548;opacity:.18}
-      #fbw-xray .fx-hitz{fill:transparent}
-      #fbw-xray .fx-go:hover .fx-pt{fill:#fff}
-      #fbw-xray .fx-go:hover .fx-pt.fx-pthot{fill:#fbe7c0}
-      #fbw-xray .fx-ch .fx-halo{paint-order:stroke;stroke:#1b2230;stroke-width:3.5px;stroke-linejoin:round}
-      #fbw-xray .fx-ch .fx-labhot{fill:#fbe7c0}
       ${RAIL_CSS}
       ${YT_STRIP_CSS}`;
     (document.head || document.documentElement).appendChild(s);
