@@ -266,18 +266,14 @@ export default function Shell() {
             aria-label={`Início — ${APP_NAME}`}
             className="flex min-w-0 shrink-0 items-center gap-2.5"
           >
+            {/* @private */}
+            <img src="/icon.svg" alt="" className="size-7 shrink-0 rounded-[9px]" />
+            {/* @end-private */}
+            {/* @public */}
             <div className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-primary">
-              {/* @private */}
-              <Flame
-                className="size-[15px] text-primary-foreground"
-                fill="currentColor"
-                strokeWidth={1.5}
-              />
-              {/* @end-private */}
-              {/* @public */}
               <Radar className="size-[16px] text-primary-foreground" strokeWidth={2.25} />
-              {/* @end-public */}
             </div>
+            {/* @end-public */}
             <h1 className="truncate text-[15px] font-semibold tracking-tight text-fg/90 @max-[308px]/toolbar:hidden">
               {APP_NAME}
             </h1>

@@ -8,7 +8,7 @@
 // 2026-10-22: a 32×32 div[role=button] holding a 16 px svg aria-label="Opções").
 // Not tracked, the mark is an outline in the row's text colour, so it follows
 // Instagram's light and dark themes; tracked, it is the extension's own icon (the
-// Nord sky square with the flame) with a green dot.
+// Nord sky square with the radar) with a green dot.
 //
 // socialMate 1.32: the same button on TikTok (after the profile's "…", a 44 px
 // circle like its neighbours) and on Facebook (right after the profile's name),
@@ -40,9 +40,10 @@ export const HUB_BTN_TIPS = {
 };
 
 // @private
-// The flame of public/icon.svg (socialMate hub mark), on the same 128-unit grid.
+// The radar of public/icon.svg (socialMate mark) on the 128-unit grid, in one colour: ring, sweep,
+// centre and the two lower blips (in one colour the rings and the top blip merged into a target).
 const HUB_BTN_MARK =
-  "M62 26c15 14.8 24 27.2 24 41a24 24 0 0 1-48 0c0-8.8 4-16.4 11-23.2 1.2 7.2 4.6 11.2 9.2 12-2.2-10.4.6-20.2 3.8-29.8z";
+  "M64 24A40 40 0 1 1 63.99 24ZM64 31A33 33 0 1 0 64.01 31ZM64 64L64 35A29 29 0 0 1 91.6 55ZM64 57A7 7 0 1 1 63.99 57ZM45.8 74.1A5.5 5.5 0 1 1 45.79 74.1ZM80.6 76.6A4.8 4.8 0 1 1 80.59 76.6Z";
 // @end-private
 // @public
 // The radar of public/icon-public.svg, on the same 128-unit grid.

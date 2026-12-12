@@ -16,6 +16,11 @@ then `npm run build` so `dist/manifest.json` reflects it.
 > History before `0.5.1` is reconstructed from `README.md` / `HANDOFF.md`; dates are
 > approximate. Entries from `0.5.1` on are taken from the handoff log.
 
+## [1.56.3] — 2026-12-12
+
+### Changed
+- **Ícone novo: o radar.** O socialMate troca a chama pelo radar aprovado (quadrado escuro, dois anéis, varredura e três pontos) na barra do navegador, na lista de extensões e no logo do topo do painel. O botão "Trackear no Hub" dentro do Instagram, do Facebook e do TikTok também troca a chama por um radar de uma cor só (anel, varredura e dois pontos), que continua legível no tamanho pequeno. A versão pública (socialRadar) não muda.
+
 ## [1.56.2] — 2026-12-11
 
 ### Changed
